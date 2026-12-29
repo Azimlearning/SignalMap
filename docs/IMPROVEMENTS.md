@@ -42,7 +42,7 @@ A standard polish pass on a closed project: fix what did not work, make the exis
 | API with bad input | 500 on invalid JSON; unknown filters returned 200 | 400 with a clear message | API tests |
 | Unknown page | Default page | Page in the app's style with a way back | Browser check |
 | Data scripts: Wobb, JSearch and snapshot | - | Work | Full run on 29 December 2026 |
-| Data script: skill reading | Needed credits | Works on free models; stops cleanly at the daily limit and carries on next time | 1,039 postings now have AI-read skills |
+| Data script: skill reading | Needed credits | Works on free models; stops cleanly at the daily limit and carries on next time | 4,563 postings now have AI-read skills |
 | Data script: JobStreet | - | **Blocked by the site** (HTTP 403), so it is out of the routine run | Script stops with a clear message |
 
 ## What changed
@@ -52,14 +52,14 @@ A standard polish pass on a closed project: fix what did not work, make the exis
 - Repeated postings are removed, skill spellings merged, and impossible salaries left out.
 - Industry comes from the job title first, then from the listed skills. Internships always count as junior.
 - Example job titles count each employer once, so reposts do not dominate.
-- Hospitality, marketing, creative and business were added as industries. Postings with no clear industry fell from 7,268 to 2,234.
+- Hospitality, marketing, creative and business were added as industries. Postings with no clear industry fell from 7,268 to 2,099.
 - The dataset is loaded and cached in one place. Before, each API call read 11 MB of JSON again.
 
 **Fit analyser and AI** (`lib/analyzer/fit.ts`, `lib/claude`)
 - The score, gaps, roles and salaries come from the 40 postings closest to the person's skills. AI only writes the summary and learning tips, so it cannot invent figures.
 - The result from the data shows at once, and the AI summary replaces the standard one when it arrives.
 - A model that fails rests for a minute while the next one is tried. After a rejected key or a used-up daily allowance, AI calls pause for 10 minutes.
-- When AI reads skills from a posting, it may only use skill names employers already use.
+- When AI reads skills from a posting, it may only use skill names employers already use, and it has to quote the words that show each skill. A quote that is not in the posting is dropped. Without this, 80 postings at a time came back with guesses such as "Customer Service, Sales" for a data scientist.
 
 **API** (`lib/api`, `app/api`)
 - All routes share one handler for errors, parameters and cache headers. Addresses are unchanged.
@@ -93,8 +93,8 @@ Fit analyser result, after:
 ## Not done and known issues
 
 - **Daily AI limit.** An OpenRouter account without credits gets 50 free-model requests a day, shared by the live site and the skill reading script.
-- **Postings without skills.** 4,151 of 11,354 postings list no skills yet, so skill counts leave them out. `npm run extract` fills them in over several days on the free limit.
-- **"Other" industry.** 2,234 postings do not clearly name an industry.
+- **Postings without skills.** AI has now read every posting. 537 of 11,354 name no skill it could find, so skill counts leave them out.
+- **"Other" industry.** 2,099 postings do not clearly name an industry.
 - **The data is a snapshot.** Scheduled collection was switched off before this pass and was left off. Nothing was collected between 6 October and 29 December 2026.
 - **JobStreet** blocks the scraper. No attempt was made to get around that.
 - Older planning documents describe the original build. `CONTEXT.md` has a short list of what replaced it.

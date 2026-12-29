@@ -70,14 +70,19 @@ test('unusable AI replies are rejected so the data result is kept', () => {
   assert.deepEqual(parseJsonReply('```json\n{"a":1}\n```'), { a: 1 })
 })
 
-test('AI-read skills are limited to names employers use and traits the text states', () => {
+test('AI-read skills need a name employers use and a quote that is really in the posting', () => {
   const vocabulary = buildVocabulary(jobs)
   const posting = (title: string, rawDescription: string) => ({ ...jobs[0], title, rawDescription })
   const pair = [posting('Clerk', 'Keep records in Excel.'), posting('Host', 'Good communication needed.')]
-  const lists = parseSkillLists({ 1: ['microsoft excel', 'Quantum Juggling', 'Teamwork', 7], 2: ['Communication'] }, pair, vocabulary)
+  const lists = parseSkillLists({
+    1: { 'microsoft excel': 'records in Excel', 'Quantum Juggling': 'keep records', Teamwork: 'keep records', Sales: 'sell products', SQL: 7 },
+    2: { Communication: 'Good communication' },
+  }, pair, vocabulary)
   assert.deepEqual(lists.map(skills => skills.map(s => s.name.toLowerCase())), [['excel'], ['communication']])
   assert.throws(() => parseSkillLists({}, pair, vocabulary))
   assert.throws(() => parseSkillLists(null, pair, vocabulary))
+  const lazy = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, { Sales: 'not in the posting' }]))
+  assert.throws(() => parseSkillLists(lazy, Array(10).fill(pair[0]), vocabulary), /only 0 of 10/)
 })
 
 const LIMITS = { modelTimeoutMs: 100, totalTimeoutMs: 1000 }

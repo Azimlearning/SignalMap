@@ -7,9 +7,10 @@
  */
 import { errorMessage, loadEnvLocal, numberArg, readJobs, SCRAPED_PATH, SEED_PATH, writeJson } from './lib/shared'
 
-const BATCH_SIZE = 80 // free accounts get 50 requests a day, so each one should count
-const PARALLEL = 3
-const MAX_FAILED_ROUNDS = 3
+const BATCH_SIZE = 20 // with 80 at a time, models gave unrelated ads the same few skills
+const PARALLEL = 5
+const MAX_FAILURES = 15 // in a row, across all workers
+const REST_MS = 30_000 // models that fail rest for a minute, so asking again at once is no use
 
 async function main() {
   loadEnvLocal()
@@ -29,35 +30,34 @@ async function main() {
 
   let read = 0
   let withSkills = 0
-  let failedRounds = 0
-  for (let i = 0; i < batches.length; i += PARALLEL) {
-    const round = batches.slice(i, i + PARALLEL)
-    const results = await Promise.allSettled(round.map(batch => extractSkills(batch, vocabulary)))
-    results.forEach((result, r) => {
-      if (result.status === 'rejected') {
-        console.log(`   ✗ ${errorMessage(result.reason).slice(0, 300)}`)
-        return
+  let failuresInARow = 0
+  async function readBatches() {
+    while (batches.length > 0 && failuresInARow < MAX_FAILURES) {
+      const batch = batches.shift()!
+      try {
+        const lists = await extractSkills(batch, vocabulary)
+        lists.forEach((skills, i) => {
+          batch[i].extractedSkills = skills
+          batch[i].skillsFrom = 'ai'
+          if (skills.length > 0) withSkills++
+        })
+        read += batch.length
+        failuresInARow = 0
+        writeJson(SCRAPED_PATH, jobs)
+        console.log(`   ${read} of ${waiting.length} read, ${withSkills} with skills`)
+      } catch (error) {
+        console.log(`   ✗ ${errorMessage(error).slice(0, 300)}`)
+        batches.push(batch)
+        failuresInARow++
+        await new Promise(resolve => setTimeout(resolve, REST_MS))
       }
-      result.value.forEach((skills, j) => {
-        round[r][j].extractedSkills = skills
-        round[r][j].skillsFrom = 'ai'
-        if (skills.length > 0) withSkills++
-      })
-      read += round[r].length
-    })
-
-    if (results.every(result => result.status === 'rejected')) {
-      failedRounds++
-      if (failedRounds >= MAX_FAILED_ROUNDS) {
-        console.error('   Stopping: no free model is answering. The daily free allowance may be used up; run this again tomorrow, or check OPENROUTER_API_KEY.')
-        process.exitCode = 1
-        break
-      }
-    } else {
-      failedRounds = 0
-      writeJson(SCRAPED_PATH, jobs)
     }
-    console.log(`   ${read} of ${waiting.length} read, ${withSkills} with skills`)
+  }
+  await Promise.all(Array.from({ length: PARALLEL }, readBatches))
+
+  if (batches.length > 0) {
+    console.error('   Stopping: no free model is answering. The daily free allowance may be used up; run this again tomorrow, or check OPENROUTER_API_KEY.')
+    process.exitCode = 1
   }
 }
 

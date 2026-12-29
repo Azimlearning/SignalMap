@@ -125,15 +125,16 @@ Collected from 15 June to 29 December 2026.
 |---|---|
 | Postings | 11,354 after removing repeats |
 | Sources | [Wobb.my](https://wobb.my) 11,136 · [JSearch](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch) 168 · curated by the team 50 |
-| Postings with skills | 7,203, of which AI read the skills in 1,039 |
+| Postings with skills | 10,817 (95%), of which AI read the skills in 4,563 |
 | Different skills | 4,638 after merging spellings |
 | Saved snapshots for trends | 115 |
 
 ## Honest limits
 
 - **One source dominates.** About 98% of postings come from Wobb.my, so the picture leans towards the employers who advertise there.
-- **Not every posting lists skills.** 4,151 have none yet and are left out of the skill counts.
-- **Some postings have no clear industry.** 2,234 are grouped as "other".
+- **Not every posting lists skills.** 537 name none that AI could find, and are left out of the skill counts.
+- **Some postings have no clear industry.** 2,099 are grouped as "other".
+- **AI can misread a posting.** Many carry only a two or three sentence summary. AI has to quote the words that show each skill, and code drops any quote that is not there, but some labels are still loose.
 - **The data is a snapshot.** Collection is started by hand, and nothing was collected between 6 October and 29 December 2026.
 - **The fit score is a guide.** It measures overlap with similar postings and has not been tested against real hiring results. Learning times are rough estimates.
 - **Free AI has a daily limit.** An OpenRouter account without credits gets 50 free-model requests a day. After that, the analyser shows its standard summary.
