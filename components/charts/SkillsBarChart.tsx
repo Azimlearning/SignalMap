@@ -1,88 +1,32 @@
-'use client'
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-} from 'recharts'
+import { TREND_COLORS } from '@/lib/labels'
 import type { SkillDemand } from '@/lib/types'
 
-interface Props {
-  data: SkillDemand[]
-}
-
-const TREND_COLOR: Record<SkillDemand['trend'], string> = {
-  rising: '#16A34A',
-  stable: '#3730A3',
-  falling: '#DC2626',
-}
-
-interface ChartRow {
-  skill: string
-  count: number
-  pct: number
-  trend: SkillDemand['trend']
-}
-
-interface TooltipProps {
-  active?: boolean
-  payload?: Array<{ payload: ChartRow }>
-}
-
-function CustomTooltip({ active, payload }: TooltipProps) {
-  if (!active || !payload?.length) return null
-  const d = payload[0].payload
-  return (
-    <div className="rounded-lg border bg-white px-3 py-2 shadow-md text-xs">
-      <p className="font-semibold text-gray-900 mb-0.5">{d.skill}</p>
-      <p className="text-gray-600">
-        {d.count} postings · {d.pct}% of total
-      </p>
-    </div>
-  )
-}
-
-export function SkillsBarChart({ data }: Props) {
-  const chartData: ChartRow[] = data.map(s => ({
-    skill: s.skillName,
-    count: s.postingCount,
-    pct: s.percentageOfTotal,
-    trend: s.trend,
-  }))
-
-  const height = Math.max(320, chartData.length * 30)
+// Plain HTML bars: they render on the server, wrap nothing, and screen readers get a real list.
+export function SkillsBarChart({ data }: { data: SkillDemand[] }) {
+  const max = Math.max(...data.map(s => s.postingCount), 1)
 
   return (
-    <ResponsiveContainer width="100%" height={height}>
-      <BarChart
-        data={chartData}
-        layout="vertical"
-        margin={{ left: 8, right: 48, top: 4, bottom: 4 }}
-      >
-        <XAxis
-          type="number"
-          tickLine={false}
-          axisLine={false}
-          tick={{ fontSize: 11, fill: '#94a3b8' }}
-        />
-        <YAxis
-          dataKey="skill"
-          type="category"
-          width={130}
-          tickLine={false}
-          axisLine={false}
-          tick={{ fontSize: 12, fill: '#1e293b' }}
-        />
-        <Tooltip content={<CustomTooltip />} cursor={{ fill: '#f1f5f9' }} />
-        <Bar dataKey="count" radius={[0, 4, 4, 0]} maxBarSize={18}>
-          {chartData.map((entry, i) => (
-            <Cell key={i} fill={TREND_COLOR[entry.trend]} fillOpacity={0.88} />
-          ))}
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
+    <ol className="space-y-1">
+      {data.map(skill => (
+        <li
+          key={skill.skillName}
+          className="grid grid-cols-[9.5rem_1fr_2.75rem] items-center gap-3 rounded-md py-1 text-sm hover:bg-gray-50 sm:grid-cols-[13rem_1fr_6.5rem]"
+        >
+          <span className="truncate text-gray-800" title={skill.skillName}>{skill.skillName}</span>
+          <span className="h-4 rounded-r bg-gray-100" aria-hidden>
+            <span
+              className="block h-full rounded-r transition-[width] duration-300"
+              style={{ width: `${(skill.postingCount / max) * 100}%`, background: TREND_COLORS[skill.trend] }}
+            />
+          </span>
+          <span className="text-right tabular-nums text-gray-900">
+            <span className="font-medium">{skill.postingCount.toLocaleString('en-MY')}</span>
+            <span className="sr-only"> postings, </span>
+            <span className="ml-1.5 hidden text-xs text-gray-500 sm:inline">{skill.percentageOfTotal}%</span>
+            <span className="sr-only">demand {skill.trend}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
   )
 }

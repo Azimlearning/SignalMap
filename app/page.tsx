@@ -1,61 +1,67 @@
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { NAMED_INDUSTRIES } from "@/lib/labels"
+import { getPipelineStatus } from "@/lib/pipeline/dataset"
+import { cn, formatDate } from "@/lib/utils"
 
 export default function HomePage() {
+  const { totalJobs, uniqueSkills, latestSnapshot } = getPipelineStatus()
+
+  const stats = [
+    { value: totalJobs.toLocaleString("en-MY"), label: "Job postings indexed", color: "text-brand-primary" },
+    { value: uniqueSkills.toLocaleString("en-MY"), label: "Skills tracked", color: "text-teal-700" },
+    { value: String(NAMED_INDUSTRIES.length), label: "Industries covered", color: "text-green-700" },
+  ]
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-8rem)] px-4 text-center">
-      <Badge variant="secondary" className="mb-6 text-xs uppercase tracking-widest">
+    <div className="flex min-h-[calc(100dvh-8rem)] flex-col items-center justify-center px-4 py-12 text-center">
+      <Badge variant="secondary" className="mb-6">
         Talentbank Tech Hackathon 2026
       </Badge>
 
-      <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 max-w-3xl leading-tight mb-6">
+      <h1 className="mb-6 max-w-3xl text-balance text-4xl font-bold leading-tight text-gray-900 sm:text-5xl lg:text-6xl">
         See what Malaysia is{" "}
         <span className="text-brand-primary">hiring for.</span>
         <br />
         Know where you{" "}
-        <span className="text-brand-teal">fit.</span>
+        <span className="text-teal-700">fit.</span>
       </h1>
 
-      <p className="text-lg text-gray-600 max-w-2xl mb-10 leading-relaxed">
-        SignalMap analyses real Malaysian job postings using Claude AI and surfaces
-        the skills, salaries, and roles the market actually needs — so you can
-        navigate your career with data, not guesswork.
+      <p className="mb-10 max-w-2xl text-pretty text-lg leading-relaxed text-gray-600">
+        SignalMap reads real Malaysian job postings and shows the skills, salaries
+        and roles behind them, so you can plan your career with data instead of guesswork.
       </p>
 
-      <div className="flex flex-col sm:flex-row gap-4 justify-center">
-        <Link
-          href="/dashboard"
-          className={cn(
-            buttonVariants({ size: "lg" }),
-            "bg-brand-primary hover:bg-brand-primary/90 text-white px-8"
-          )}
-        >
-          View Demand Dashboard →
-        </Link>
+      <div className="flex w-full max-w-xs flex-col justify-center gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:gap-4">
         <Link
           href="/dashboard#analyser"
-          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "px-8")}
+          className={cn(
+            buttonVariants({ size: "lg" }),
+            "h-11 bg-brand-primary px-8 text-white hover:bg-brand-primary/90"
+          )}
         >
-          Analyse My Fit
+          Analyse my fit
+        </Link>
+        <Link
+          href="/dashboard"
+          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-8")}
+        >
+          View demand dashboard
         </Link>
       </div>
 
-      <div className="mt-16 grid grid-cols-3 gap-8 max-w-lg text-center">
-        <div>
-          <div className="text-3xl font-bold text-brand-primary">50+</div>
-          <div className="text-sm text-gray-500 mt-1">Job postings indexed</div>
-        </div>
-        <div>
-          <div className="text-3xl font-bold text-brand-teal">20+</div>
-          <div className="text-sm text-gray-500 mt-1">Skills tracked</div>
-        </div>
-        <div>
-          <div className="text-3xl font-bold text-brand-rising">5</div>
-          <div className="text-sm text-gray-500 mt-1">Industries covered</div>
-        </div>
-      </div>
+      <dl className="mt-14 grid max-w-xl grid-cols-3 gap-6 sm:gap-10">
+        {stats.map(({ value, label, color }) => (
+          <div key={label} className="flex flex-col-reverse justify-end">
+            <dt className="mt-1 text-sm text-gray-500">{label}</dt>
+            <dd className={cn("text-2xl font-bold tabular-nums sm:text-3xl", color)}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {latestSnapshot && (
+        <p className="mt-6 text-xs text-gray-500">Data collected up to {formatDate(latestSnapshot)}</p>
+      )}
     </div>
   )
 }

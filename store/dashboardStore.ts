@@ -1,107 +1,96 @@
 'use client'
 import { create } from 'zustand'
+import { fetchApi } from '@/lib/api/client'
+import { CITIES, INDUSTRIES, SENIORITIES } from '@/lib/labels'
 import type { DashboardFilters, SkillDemand } from '@/lib/types'
-
-interface PipelineStatus {
-  seedJobs: number
-  scrapedJobs: number
-  totalJobs: number
-  snapshotDates: string[]
-  latestSnapshot: string | null
-  dataFreshness: 'seed-only' | 'live'
-}
 
 interface DashboardState {
   filters: DashboardFilters
-  skillDemands: SkillDemand[]
-  trendingSkills: SkillDemand[]
-  totalPostings: number
-  lastFetched: Date | null
-  isLoadingSkills: boolean
-  isLoadingTrending: boolean
+  // Results for the active filters. null means unfiltered: show what the server rendered.
+  skills: SkillDemand[] | null
+  isLoading: boolean
   error: string | null
-  pipelineStatus: PipelineStatus | null
   setFilter: (key: keyof DashboardFilters, value: string) => void
-  fetchSkills: () => Promise<void>
-  fetchTrending: () => Promise<void>
-  init: () => Promise<void>
+  resetFilters: () => void
+  loadFromUrl: () => void
+  refresh: () => Promise<void>
 }
 
-const DEFAULT_FILTERS: DashboardFilters = {
-  industry: 'all',
-  city: 'all',
-  seniority: 'all',
-  timeWindow: 'all',
+const NO_FILTERS: DashboardFilters = { industry: 'all', city: 'all', seniority: 'all' }
+
+const FILTER_VALUES: Record<keyof DashboardFilters, readonly string[]> = {
+  industry: INDUSTRIES,
+  city: CITIES,
+  seniority: SENIORITIES,
 }
 
-export const useDashboardStore = create<DashboardState>()((set, get) => ({
-  filters: DEFAULT_FILTERS,
-  skillDemands: [],
-  trendingSkills: [],
-  totalPostings: 0,
-  lastFetched: null,
-  isLoadingSkills: false,
-  isLoadingTrending: false,
-  error: null,
-  pipelineStatus: null,
+const FILTER_KEYS = Object.keys(NO_FILTERS) as Array<keyof DashboardFilters>
 
-  setFilter: (key, value) => {
-    set(state => ({ filters: { ...state.filters, [key]: value } }))
-    get().fetchSkills()
-  },
+function toParams(filters: DashboardFilters): URLSearchParams {
+  const active = FILTER_KEYS.filter(key => filters[key] !== 'all')
+  return new URLSearchParams(active.map(key => [key, filters[key]]))
+}
 
-  fetchSkills: async () => {
-    const { filters } = get()
-    set({ isLoadingSkills: true, error: null })
-    try {
-      const params = new URLSearchParams()
-      if (filters.industry !== 'all') params.set('industry', filters.industry)
-      if (filters.city !== 'all') params.set('city', filters.city)
-      if (filters.seniority !== 'all') params.set('seniority', filters.seniority)
-      params.set('limit', '20')
+export function countActiveFilters(filters: DashboardFilters): number {
+  return FILTER_KEYS.filter(key => filters[key] !== 'all').length
+}
 
-      const res = await fetch(`/api/data/skills?${params}`)
-      const json = (await res.json()) as { success: boolean; data: SkillDemand[]; error?: string }
-      if (!json.success) throw new Error(json.error ?? 'Failed to load skills')
-      set({ skillDemands: json.data, isLoadingSkills: false, lastFetched: new Date() })
-    } catch (err) {
-      set({
-        isLoadingSkills: false,
-        error: err instanceof Error ? err.message : 'Unknown error',
+let pending: AbortController | null = null
+
+export const useDashboardStore = create<DashboardState>()((set, get) => {
+  // Filters live in the URL, so a refresh or a shared link keeps the same view.
+  function apply(filters: DashboardFilters) {
+    set({ filters })
+    const query = toParams(filters).toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`)
+    void get().refresh()
+  }
+
+  return {
+    filters: NO_FILTERS,
+    skills: null,
+    isLoading: false,
+    error: null,
+
+    setFilter: (key, value) => {
+      const isValid = value === 'all' || FILTER_VALUES[key].includes(value)
+      if (isValid) apply({ ...get().filters, [key]: value })
+    },
+
+    resetFilters: () => apply(NO_FILTERS),
+
+    loadFromUrl: () => {
+      const params = new URLSearchParams(window.location.search)
+      const entries = FILTER_KEYS.map(key => {
+        const value = params.get(key)
+        return [key, value && FILTER_VALUES[key].includes(value) ? value : 'all']
       })
-    }
-  },
+      set({ filters: Object.fromEntries(entries) as DashboardFilters })
+      void get().refresh()
+    },
 
-  fetchTrending: async () => {
-    set({ isLoadingTrending: true })
-    try {
-      const res = await fetch('/api/data/trending?limit=5')
-      const json = (await res.json()) as { success: boolean; data: SkillDemand[]; error?: string }
-      if (!json.success) throw new Error(json.error ?? 'Failed to load trending')
-      set({ trendingSkills: json.data, isLoadingTrending: false })
-    } catch {
-      set({ isLoadingTrending: false })
-    }
-  },
-
-  init: async () => {
-    await Promise.all([get().fetchSkills(), get().fetchTrending()])
-    try {
-      const res = await fetch('/api/data/industries')
-      const json = (await res.json()) as { success: boolean; data: Array<{ postingCount: number }> }
-      if (json.success) {
-        const total = json.data.reduce((sum, s) => sum + s.postingCount, 0)
-        set({ totalPostings: total })
+    refresh: async () => {
+      // Cancel the previous request so a slow old answer cannot replace a newer one
+      pending?.abort()
+      const { filters } = get()
+      if (countActiveFilters(filters) === 0) {
+        set({ skills: null, isLoading: false, error: null })
+        return
       }
-    } catch {
-      // non-fatal
-    }
-    try {
-      const res = await fetch('/api/pipeline/refresh')
-      const json = (await res.json()) as { success: boolean; data: PipelineStatus }
-      if (json.success) set({ pipelineStatus: json.data })
-    } catch {
-      // non-fatal
-    }
-  },
-}))
+
+      const request = new AbortController()
+      pending = request
+      set({ isLoading: true, error: null })
+      try {
+        const skills = await fetchApi<SkillDemand[]>(
+          `/api/data/skills?${toParams(filters)}&limit=20`,
+          { signal: request.signal },
+        )
+        set({ skills, isLoading: false })
+      } catch (error) {
+        if (request.signal.aborted) return
+        set({ isLoading: false, error: error instanceof Error ? error.message : 'Something went wrong.' })
+      }
+    },
+  }
+})

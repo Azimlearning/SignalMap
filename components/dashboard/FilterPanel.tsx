@@ -1,159 +1,83 @@
 'use client'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { useDashboardStore } from '@/store/dashboardStore'
+import { useEffect } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { CITY_LABELS, INDUSTRY_LABELS, SENIORITY_LABELS } from '@/lib/labels'
 import type { DashboardFilters } from '@/lib/types'
+import { countActiveFilters, useDashboardStore } from '@/store/dashboardStore'
 
-const INDUSTRIES: { value: DashboardFilters['industry']; label: string }[] = [
-  { value: 'all', label: 'All Industries' },
-  { value: 'technology', label: 'Technology' },
-  { value: 'finance', label: 'Finance' },
-  { value: 'healthcare', label: 'Healthcare' },
-  { value: 'engineering', label: 'Engineering' },
-  { value: 'education', label: 'Education' },
-  { value: 'retail', label: 'Retail' },
-  { value: 'manufacturing', label: 'Manufacturing' },
-  { value: 'other', label: 'Other' },
+const FILTERS: Array<{ key: keyof DashboardFilters; label: string; options: Record<string, string> }> = [
+  { key: 'industry', label: 'Industry', options: { all: 'All industries', ...INDUSTRY_LABELS } },
+  { key: 'city', label: 'City', options: { all: 'All cities', ...CITY_LABELS } },
+  { key: 'seniority', label: 'Seniority', options: { all: 'All levels', ...SENIORITY_LABELS } },
 ]
 
-const CITIES: { value: DashboardFilters['city']; label: string }[] = [
-  { value: 'all', label: 'All Cities' },
-  { value: 'kuala-lumpur', label: 'Kuala Lumpur' },
-  { value: 'selangor', label: 'Selangor' },
-  { value: 'penang', label: 'Penang' },
-  { value: 'johor', label: 'Johor' },
-  { value: 'remote', label: 'Remote' },
-  { value: 'other', label: 'Other' },
-]
+interface FilterPanelProps {
+  totalPostings: number
+  uniqueSkills: number
+}
 
-const SENIORITIES: { value: DashboardFilters['seniority']; label: string }[] = [
-  { value: 'all', label: 'All Levels' },
-  { value: 'junior', label: 'Junior' },
-  { value: 'mid', label: 'Mid-level' },
-  { value: 'senior', label: 'Senior' },
-  { value: 'lead', label: 'Lead' },
-]
-
-export function FilterPanel() {
+export function FilterPanel({ totalPostings, uniqueSkills }: FilterPanelProps) {
   const filters = useDashboardStore(s => s.filters)
   const setFilter = useDashboardStore(s => s.setFilter)
-  const totalPostings = useDashboardStore(s => s.totalPostings)
-  const skillDemands = useDashboardStore(s => s.skillDemands)
-  const pipelineStatus = useDashboardStore(s => s.pipelineStatus)
+  const resetFilters = useDashboardStore(s => s.resetFilters)
+  const loadFromUrl = useDashboardStore(s => s.loadFromUrl)
 
-  const sourceLabel = pipelineStatus?.dataFreshness === 'live'
-    ? 'Live (JSearch + seed)'
-    : 'Seed data'
+  useEffect(() => {
+    loadFromUrl()
+  }, [loadFromUrl])
 
   return (
-    <aside className="space-y-6">
-      <div className="space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-          Filters
-        </h2>
+    <Card>
+      <CardContent className="space-y-5">
+        <section aria-labelledby="filters-heading" className="space-y-3">
+          <div className="flex h-7 items-center justify-between">
+            <h2 id="filters-heading" className="text-sm font-semibold text-gray-900">Filters</h2>
+            {countActiveFilters(filters) > 0 && (
+              <Button type="button" variant="ghost" size="sm" onClick={resetFilters}>
+                Reset
+              </Button>
+            )}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+            {FILTERS.map(({ key, label, options }) => (
+              <div key={key} className="space-y-1.5">
+                <span id={`filter-${key}`} className="text-xs font-medium text-gray-600">{label}</span>
+                <Select items={options} value={filters[key]} onValueChange={v => setFilter(key, v ?? 'all')}>
+                  <SelectTrigger
+                    aria-labelledby={`filter-${key}`}
+                    className="w-full data-[size=default]:h-11 lg:data-[size=default]:h-9"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    {Object.entries(options).map(([value, text]) => (
+                      <SelectItem key={value} value={value} className="py-2 lg:py-1.5">{text}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-gray-500">Filters apply to skills demand and salaries.</p>
+        </section>
 
-        <div className="space-y-1.5">
-          <label className="text-xs font-medium text-gray-500">Industry</label>
-          <Select
-            value={filters.industry}
-            onValueChange={v => setFilter('industry', v ?? 'all')}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="All Industries" />
-            </SelectTrigger>
-            <SelectContent>
-              {INDUSTRIES.map(opt => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-xs font-medium text-gray-500">City</label>
-          <Select
-            value={filters.city}
-            onValueChange={v => setFilter('city', v ?? 'all')}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="All Cities" />
-            </SelectTrigger>
-            <SelectContent>
-              {CITIES.map(opt => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-xs font-medium text-gray-500">Seniority</label>
-          <Select
-            value={filters.seniority}
-            onValueChange={v => setFilter('seniority', v ?? 'all')}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="All Levels" />
-            </SelectTrigger>
-            <SelectContent>
-              {SENIORITIES.map(opt => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <div className="border-t pt-4 space-y-2">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-          Dataset
-        </h2>
-        <dl className="space-y-1.5">
-          <div className="flex justify-between text-sm">
-            <dt className="text-gray-500">Postings indexed</dt>
-            <dd className="font-semibold text-gray-900">{totalPostings || '—'}</dd>
-          </div>
-          <div className="flex justify-between text-sm">
-            <dt className="text-gray-500">Skills tracked</dt>
-            <dd className="font-semibold text-gray-900">{skillDemands.length || '—'}</dd>
-          </div>
-          <div className="flex justify-between text-sm">
-            <dt className="text-gray-500">Source</dt>
-            <dd className="font-semibold text-gray-900">{sourceLabel}</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div className="border-t pt-4 space-y-2">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-          Legend
-        </h2>
-        <div className="space-y-1.5 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-3 h-3 rounded-sm bg-brand-rising shrink-0" />
-            <span className="text-gray-600">Rising demand</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-3 h-3 rounded-sm bg-brand-primary shrink-0" />
-            <span className="text-gray-600">Stable demand</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-3 h-3 rounded-sm bg-brand-falling shrink-0" />
-            <span className="text-gray-600">Falling demand</span>
-          </div>
-        </div>
-      </div>
-    </aside>
+        <section aria-labelledby="dataset-heading" className="hidden space-y-2 border-t pt-4 lg:block">
+          <h2 id="dataset-heading" className="text-sm font-semibold text-gray-900">Dataset</h2>
+          <dl className="space-y-1.5 text-sm">
+            <div className="flex justify-between gap-2">
+              <dt className="text-gray-500">Postings</dt>
+              <dd className="font-semibold tabular-nums">{totalPostings.toLocaleString('en-MY')}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-gray-500">Skills</dt>
+              <dd className="font-semibold tabular-nums">{uniqueSkills.toLocaleString('en-MY')}</dd>
+            </div>
+          </dl>
+          <p className="text-xs text-gray-500">Sources: Wobb, JSearch and 50 curated postings.</p>
+        </section>
+      </CardContent>
+    </Card>
   )
 }
