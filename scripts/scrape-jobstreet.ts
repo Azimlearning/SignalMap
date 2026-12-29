@@ -148,6 +148,10 @@ async function fetchPage(page: number): Promise<JobPosting[]> {
     },
     signal: AbortSignal.timeout(30000),
   })
+  if (res.status === 401 || res.status === 403) {
+    console.error('refused\n❌ JobStreet does not allow automated visits (HTTP ' + res.status + '). Nothing was collected.')
+    process.exit(1)
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
 
   const html = await res.text()

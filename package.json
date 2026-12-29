@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "fetch": "tsx scripts/fetch-jsearch.ts",
-    "scrape": "tsx scripts/scrape-jobstreet.ts && tsx scripts/scrape-myfuturejobs.ts",
+    "scrape": "tsx scripts/scrape-myfuturejobs.ts",
     "extract": "tsx scripts/extract-skills.ts",
     "snapshot": "tsx scripts/save-snapshot.ts",
     "pipeline": "npm run fetch && npm run scrape && npm run extract && npm run snapshot"

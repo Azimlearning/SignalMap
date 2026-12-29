@@ -35,16 +35,12 @@ jobs:
           JSEARCH_API_KEY: ${{ secrets.JSEARCH_API_KEY }}
         continue-on-error: true
 
-      - name: Scrape JobStreet
-        run: npx tsx scripts/scrape-jobstreet.ts --limit ${{ github.event.inputs.limit || '150' }}
-        continue-on-error: true
-
-      - name: Scrape MYFutureJobs
+      - name: Scrape Wobb
         run: npx tsx scripts/scrape-myfuturejobs.ts --limit ${{ github.event.inputs.limit || '150' }}
         continue-on-error: true
 
       - name: Extract skills from new postings
-        run: echo "y" | npx tsx scripts/extract-skills.ts
+        run: npx tsx scripts/extract-skills.ts
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         continue-on-error: true

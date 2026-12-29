@@ -9,7 +9,7 @@ export const SCRAPED_PATH = path.join(ROOT, 'lib/data/scraped-jobs.json')
 export const HISTORY_DIR = path.join(ROOT, 'lib/data/history')
 
 export const RATE_LIMIT_MS = 1100
-export const USER_AGENT = 'SignalMap-Research/1.0 (hackathon research project)'
+export const USER_AGENT = 'job-research-bot/1.0'
 
 // Next.js loads .env.local for the app, but plain scripts have to do it themselves.
 export function loadEnvLocal(): void {
