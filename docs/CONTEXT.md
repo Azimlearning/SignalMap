@@ -385,6 +385,19 @@ export const AI_MODELS = {
 
 `npx tsc --noEmit` → **0 errors**. `npm run build` → **clean** (9 routes). Live at: https://signal-map-silk.vercel.app/
 
+### Update, 29 December 2026: polish pass
+
+This list replaces the matching older entries below. Reasons and evidence are in `docs/IMPROVEMENTS.md`.
+
+- `lib/pipeline/dataset.ts` is the one place that loads and caches the dataset. Pages and API routes call `getJobs()`.
+- `lib/pipeline/history.ts` computes trends from the saved snapshots, as change in share of all skills mentioned over 30 days. `SEED_TREND_MAP` and the synthetic trend lines are gone.
+- `lib/pipeline/normalize.ts` holds every mapping (industry, city, seniority, salary, title), shared with the scripts.
+- `lib/analyzer/fit.ts` replaces `lib/analyzer/gap.ts`. It computes the score, gaps, roles and salaries from postings. `lib/claude/analyzer.ts` only adds the written summary and learning tips.
+- `lib/api/respond.ts` handles errors, parameters and cache headers for every API route.
+- `/`, `/dashboard` and `/career-path` are rendered at build time. The dashboard calls the API only when a filter is set, and filters live in the URL.
+- `scripts/lib/shared.ts` holds the helpers all data scripts share.
+- `npm test` runs the checks in `tests/`.
+
 ### What is built (all verified in production build)
 
 **Agent D — Core (D-01 through D-11 ✅)**

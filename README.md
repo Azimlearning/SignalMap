@@ -3,7 +3,7 @@
 > **Talentbank Tech Hackathon 2026 · Team Dang Wangi**
 > Live demo: **[signal-map-silk.vercel.app](https://signal-map-silk.vercel.app)**
 
-SignalMap is an AI-powered talent intelligence platform that tells Malaysian graduates and employers what skills the job market actually demands — right now. Built with real job postings scraped daily from multiple Malaysian sources.
+SignalMap is an AI-powered talent intelligence platform that tells Malaysian graduates and employers what skills the job market actually demands, using 9,823 real job postings collected between June and October 2026.
 
 ---
 
@@ -11,36 +11,34 @@ SignalMap is an AI-powered talent intelligence platform that tells Malaysian gra
 
 | Module | Description | Status |
 |---|---|---|
-| **Talent Market Intelligence** | Live skill demand heatmap, salary bands, trending signals | ✅ Live |
+| **Talent Market Intelligence** | Skill demand chart, industry heatmap, salary bands, 30-day trends | ✅ Live |
 | **Career Path Navigator** | Industry-by-industry progression ladders (Junior → Lead) | ✅ Live |
-| **Skill Gap Analysis** | Compare your skills against the top 20 market demands | ✅ Live |
-| **Learning Path Recommender** | AI-ranked missing skills + estimated learning time | ✅ Live |
+| **Skill Gap Analysis** | Compare your skills with the 40 postings most like your profile | ✅ Live |
+| **Learning Path Recommender** | Missing skills ranked by how often those postings ask for them, with a rough learning time | ✅ Live |
 | **Employer Intelligence** | Filter demand by industry, city, seniority | ✅ Live |
 
 ---
 
 ## Example use cases
 
-### 1. "What skills are hottest in Malaysia right now?"
-Go to [/dashboard](https://signal-map-silk.vercel.app/dashboard) → Skills Demand bar chart shows the top 20 skills ranked by posting count across 210 real job postings. SQL is up +160%, Python +100% vs last week.
+### 1. "What skills are in demand in Malaysia?"
+Go to [/dashboard](https://signal-map-silk.vercel.app/dashboard). The Skills demand chart ranks the top 20 skills by number of postings, and bar colour shows whether each is rising, stable or falling. Trending skills lists the biggest 30-day gains.
 
-### 2. "I'm a fresh grad — what's my market fit?"
-Scroll to **Personal Fit Analyser** at the bottom of the dashboard. Type your skills (e.g. Python, SQL, Excel, Power BI) and hit **Analyse My Fit**. The AI returns:
-- A market fit score (0–100)
-- Which of your skills are in high demand
-- Your top missing skills ranked by urgency
-- Recommended roles with salary ranges
-- Direct links to search those roles on Talentbank/Graduan
+### 2. "I'm a fresh grad. What's my market fit?"
+Select **Analyse my fit** and enter your skills (for example Python, SQL, Excel, Power BI). You get:
+- A fit score from 0 to 100, measured against the 40 postings closest to your profile
+- Which of your skills those postings ask for
+- What to learn next, with how many of those postings list it
+- The closest roles, with salary ranges from real postings
+- A link to search each role on Graduan by Talentbank
 
-### 3. "What does a Tech career ladder look like in Malaysia?"
-Go to [/career-path](https://signal-map-silk.vercel.app/career-path) → Select **Technology**. See the full progression:
-- **Junior** (e.g. Junior Software Engineer): Python, Git, Communication — RM 3k–5k/mo
-- **Mid-level** (e.g. Software Engineer): AWS, Docker, REST APIs — RM 6k–9k/mo  
-- **Senior** (e.g. Senior Software Engineer): Kubernetes, System Design — RM 10k–15k/mo
-- **Lead / Manager**: Team leadership, Architecture — RM 15k+/mo
+Every number comes from the posting data. When an OpenRouter key with credits is available, AI writes the summary and learning tips; without one, the analyser still gives the full result.
 
-### 4. "I'm hiring — which skills are most scarce in Finance?"
-Dashboard → Filter **Industry: Finance** → heatmap shows Finance-specific demand. Compliance and Financial Reporting are rising (+55%, +43%).
+### 3. "What does a tech career ladder look like in Malaysia?"
+Go to [/career-path](https://signal-map-silk.vercel.app/career-path) and select **Technology**. Each level from junior to lead shows typical titles, top skills and average monthly pay, plus how many postings it is based on.
+
+### 4. "I'm hiring in finance. What does the market ask for?"
+On the dashboard, set **Industry** to Finance. The chart and salaries update, and the link in the address bar can be shared with the filter included.
 
 ---
 
@@ -54,24 +52,25 @@ JobStreet scraper               ─┘
 Seed jobs (50 curated)          ─── seed-jobs.json
          │
          ▼
-AI skill extraction (GPT-4o-mini via OpenRouter)
+AI skill extraction for postings without skills (GPT-4o-mini via OpenRouter)
          │
          ▼
-lib/data/history/YYYY-MM-DD.json  ← daily snapshots
+lib/data/history/YYYY-MM-DD.json  ← trend snapshots
          │
          ▼
-/api/data/skills  /api/data/trend  /api/data/career-paths  /api/analyze
+lib/pipeline  ← remove duplicates, merge skill spellings, classify industry, compute trends
          │
-         ▼
-Next.js dashboard + Career Path Navigator
+         ├─► pages, rendered at build time
+         └─► /api/data/*  /api/analyze
 ```
 
-**Current dataset:** 210 jobs · 906 unique skills · 2 daily snapshots (real trend deltas)
+**Current dataset:** 9,823 postings · 4,580 skills · 114 daily snapshots (15 June to 6 October 2026). 6,112 of the postings list skills. The daily refresh is switched off; it can be started by hand from GitHub Actions.
 
 **Sources:**
-- [JSearch via RapidAPI](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch) — LinkedIn, Indeed, Glassdoor Malaysia aggregator
-- [Wobb.my](https://wobb.my) — Malaysian startup/SME jobs (skills pre-extracted)
-- 50 curated seed jobs across 7 industries for baseline coverage
+- [Wobb.my](https://wobb.my): 9,675 postings from Malaysian startups and SMEs, skills included
+- [JSearch via RapidAPI](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch): 98 postings from a LinkedIn, Indeed and Glassdoor aggregator
+- 50 curated seed postings
+- JobStreet: a scraper is included, but the site blocks it (HTTP 403), so it adds no postings
 
 ---
 
@@ -79,7 +78,7 @@ Next.js dashboard + Career Path Navigator
 
 ```bash
 git clone https://github.com/Azimlearning/SignalMap
-cd SignalMap/signalmap
+cd SignalMap
 npm install
 ```
 
@@ -90,13 +89,18 @@ JSEARCH_API_KEY=<your key from rapidapi.com/jsearch>
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
+The app runs without any keys. They are only needed for the AI summary and for collecting new data.
+
 ```bash
 npm run dev          # start dev server at localhost:3000
+npm test             # unit, API and real-dataset checks
+npm run typecheck    # TypeScript
+npm run lint         # ESLint
 npm run fetch        # fetch live jobs from JSearch API
 npm run scrape       # scrape Wobb.my + JobStreet
 npm run extract      # AI skill extraction on new jobs
-npm run snapshot     # save daily trend snapshot
-npm run pipeline     # run all of the above in sequence
+npm run snapshot     # save today's trend snapshot
+npm run pipeline     # fetch, scrape, extract and snapshot in sequence
 ```
 
 ---
@@ -113,7 +117,7 @@ npm run pipeline     # run all of the above in sequence
 | AI | OpenRouter → GPT-4o-mini (extraction) + GPT-4o (analysis) |
 | Data | JSearch API + Wobb.my scraper + seed dataset |
 | Deploy | Vercel (auto-deploy on push to `main`) |
-| CI/CD | GitHub Actions — daily pipeline at 10:00 MYT |
+| CI/CD | GitHub Actions, data pipeline started by hand |
 
 ---
 
