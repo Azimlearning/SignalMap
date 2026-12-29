@@ -201,8 +201,8 @@ docs/         project documents and README pictures
 
 <table>
   <tr>
-    <td align="center" width="25%"><a href="https://github.com/Azimlearning"><img src="docs/readme/azim.png" width="140" alt="Fakhrul Azim"></a><br><b>Fakhrul Azim</b><br><sub>Engineering and AI lead</sub></td>
-    <td align="center" width="25%"><a href="https://github.com/Aidirrr"><img src="docs/readme/khaidhir.png" width="140" alt="Muhammad Khaidhir bin Mohd Razin"></a><br><b>Muhammad Khaidhir bin Mohd Razin</b><br><sub>Backend developer</sub></td>
+    <td align="center" width="25%"><a href="https://github.com/Azimlearning"><img src="docs/readme/azim.png" width="140" alt="Fakhrul Azim"></a><br><b>Fakhrul Azim</b></td>
+    <td align="center" width="25%"><a href="https://github.com/Aidirrr"><img src="docs/readme/khaidhir.png" width="140" alt="Muhammad Khaidhir bin Mohd Razin"></a><br><b>Muhammad Khaidhir bin Mohd Razin</b></td>
     <td align="center" width="25%"><a href="https://github.com/aliasya"><img src="docs/readme/aliasya.png" width="140" alt="Alia Syahira"></a><br><b>Alia Syahira</b></td>
     <td align="center" width="25%"><a href="https://github.com/farahjayy"><img src="docs/readme/farah.png" width="140" alt="Nur Farah Ahmad Nazri"></a><br><b>Nur Farah Ahmad Nazri</b></td>
   </tr>
