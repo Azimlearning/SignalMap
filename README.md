@@ -9,6 +9,7 @@ See which skills Malaysian employers ask for, what they pay, and how your own sk
 
 <p>
   <a href="https://signal-map-silk.vercel.app"><img src="https://img.shields.io/badge/Live_demo-signal--map--silk.vercel.app-3730a3?style=for-the-badge&logo=vercel&logoColor=white" alt="Live demo: signal-map-silk.vercel.app"></a>
+  <a href="https://youtu.be/aouvRyBRgqE"><img src="https://img.shields.io/badge/Video-72_seconds-ff0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Video: 72 seconds"></a>
   <img src="https://img.shields.io/badge/Talentbank-Tech_Hackathon_2026-0f766e?style=for-the-badge" alt="Talentbank Tech Hackathon 2026">
   <img src="https://img.shields.io/badge/Tests-32_passing-2ea44f?style=for-the-badge" alt="Tests: 32 passing">
 </p>
@@ -37,9 +38,14 @@ See which skills Malaysian employers ask for, what they pay, and how your own sk
 
 ---
 
-Graduates choose what to learn from advice and guesswork, while the answer sits in thousands of job postings nobody has time to read. SignalMap reads them and shows the skills, salaries and career steps behind them. One rule holds throughout: every number comes from the postings. AI only writes the words around them.
+Graduates choose what to learn from advice and guesswork, while the answer sits in thousands of job postings nobody has time to read. SignalMap reads them and shows the skills, salaries and career steps behind them. One rule holds throughout: every number comes from the postings. AI reads the skills in postings that list none, quoting the words that show them, and writes the summary. It never sets a score or a salary.
 
 **Try it: [signal-map-silk.vercel.app](https://signal-map-silk.vercel.app)**. It is the real app, not a recording. There is nothing to sign up for, and a short tour shows you around.
+
+<p align="center">
+  <a href="https://youtu.be/aouvRyBRgqE"><img src="docs/readme/explainer.gif" width="640" alt="Clip from the SignalMap video: a graduate asks what to learn next, 11,354 job ads fill the screen, and data analysis comes out as the gap"></a><br>
+  <sub><a href="https://youtu.be/aouvRyBRgqE">▶ Watch the 72-second video on YouTube</a></sub>
+</p>
 
 <p align="center">
   <img src="docs/readme/dashboard.jpg" width="820" alt="SignalMap dashboard: the top 20 skills by number of job postings, with filters for industry, city and seniority">
