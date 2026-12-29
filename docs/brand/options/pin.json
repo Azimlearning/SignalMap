@@ -1,0 +1,25 @@
+{
+  "name": "SignalMap",
+  "tagline": "Signal, not noise.",
+  "paper": "#f8fafc",
+  "on_ink": "#ffffff",
+  "label": "B. The pin",
+  "idea": "A map pin holding a small rising chart. The name taken literally: demand, placed on a map. The tallest bar is the skill worth learning.",
+  "ink": "#3730a3",
+  "accent": "#14b8a6",
+  "font": {
+    "family": "Plus Jakarta Sans",
+    "weight": 800,
+    "tracking": "-0.035em",
+    "google": "Plus Jakarta Sans:wght@800"
+  },
+  "wordmark": {
+    "accent_char": "",
+    "case": "as-is"
+  },
+  "mark": {
+    "type": "symbol",
+    "svg": "pin.svg",
+    "tile": "none"
+  }
+}

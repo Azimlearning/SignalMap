@@ -10,6 +10,7 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --font-brand: var(--font-plus-jakarta);
 
   /* SignalMap brand palette */
   --color-brand-primary: #3730A3;

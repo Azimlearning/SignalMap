@@ -1,0 +1,25 @@
+{
+  "name": "SignalMap",
+  "tagline": "Signal, not noise.",
+  "paper": "#f8fafc",
+  "on_ink": "#ffffff",
+  "label": "A. The route",
+  "idea": "An S drawn as a route on a map, ending at one bright point: from where you are to where you are wanted. The amber point is the signal in the noise.",
+  "ink": "#312e81",
+  "accent": "#f59e0b",
+  "font": {
+    "family": "Sora",
+    "weight": 700,
+    "tracking": "-0.045em",
+    "google": "Sora:wght@700"
+  },
+  "wordmark": {
+    "accent_char": ".",
+    "case": "lower"
+  },
+  "mark": {
+    "type": "symbol",
+    "svg": "route.svg",
+    "tile": "none"
+  }
+}

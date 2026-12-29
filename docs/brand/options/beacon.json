@@ -1,0 +1,25 @@
+{
+  "name": "SignalMap",
+  "tagline": "Signal, not noise.",
+  "paper": "#f8fafc",
+  "on_ink": "#ffffff",
+  "label": "C. The beacon",
+  "idea": "The diamond already in the header, redrawn: a bright point sending its signal upwards. Closest to what visitors know today, with the same font as the app.",
+  "ink": "#3730a3",
+  "accent": "#2dd4bf",
+  "font": {
+    "family": "Geist",
+    "weight": 800,
+    "tracking": "-0.04em",
+    "google": "Geist:wght@800"
+  },
+  "wordmark": {
+    "accent_char": "",
+    "case": "as-is"
+  },
+  "mark": {
+    "type": "symbol",
+    "svg": "beacon.svg",
+    "tile": "none"
+  }
+}

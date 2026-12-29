@@ -1,6 +1,7 @@
-import type { Metadata } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
+import type { Metadata, Viewport } from "next"
+import { Geist, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google"
 import Link from "next/link"
+import { LogoMark, Wordmark } from "@/components/brand/Logo"
 import { NavLinks } from "@/components/layout/NavLinks"
 import { Onboarding } from "@/components/onboarding/Onboarding"
 import "@/components/onboarding/ob-tour.css"
@@ -19,6 +20,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 })
 
+const brandFont = Plus_Jakarta_Sans({
+  variable: "--font-plus-jakarta",
+  subsets: ["latin"],
+  weight: "800",
+})
+
 const title = "SignalMap: Malaysia talent demand intelligence"
 const description =
   "See what Malaysia is hiring for and where you fit. Skill demand, salaries and career paths from real Malaysian job postings."
@@ -28,7 +35,10 @@ export const metadata: Metadata = {
   title: { default: title, template: "%s | SignalMap" },
   description,
   openGraph: { title, description, siteName: "SignalMap", type: "website", locale: "en_MY" },
+  twitter: { card: "summary_large_image" },
 }
+
+export const viewport: Viewport = { themeColor: "#3730a3" }
 
 export default function RootLayout({
   children,
@@ -36,7 +46,7 @@ export default function RootLayout({
   const latestSnapshot = listSnapshotDates().at(-1)
 
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${brandFont.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-brand-bg">
         <a
           href="#main"
@@ -51,11 +61,11 @@ export default function RootLayout({
           >
             <Link
               href="/"
-              className="flex h-11 items-center gap-2 rounded-md text-lg font-bold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="flex h-11 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              <span className="text-white/90" aria-hidden>◈</span>
-              <span>SignalMap</span>
-              <span className="hidden text-sm font-normal text-white/70 md:inline">
+              <LogoMark onIndigo className="h-7 w-auto" />
+              <Wordmark className="text-xl max-[359px]:sr-only" />
+              <span className="ml-1 hidden text-sm text-white/70 md:inline">
                 Malaysia talent intelligence
               </span>
             </Link>
