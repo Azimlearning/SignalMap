@@ -11,7 +11,7 @@ const LINKS = [
 export function NavLinks() {
   const pathname = usePathname()
   return (
-    <div className="flex items-center gap-1 text-sm">
+    <div data-tour="nav" className="flex items-center gap-1 text-sm">
       {LINKS.map(({ href, label }) => {
         const isActive = pathname === href
         return (

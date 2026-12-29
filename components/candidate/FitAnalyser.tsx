@@ -1,7 +1,8 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { LoaderCircle } from 'lucide-react'
+import { SAMPLE_SKILLS, SAMPLE_SKILLS_EVENT } from '@/components/onboarding/tour-config'
 import { Button } from '@/components/ui/button'
 import { ErrorNotice } from '@/components/ui/error-notice'
 import { Panel } from '@/components/ui/panel'
@@ -14,14 +15,30 @@ import { mergeSkills, SkillInput } from './SkillInput'
 type AnalysisState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'success'; data: CandidateAnalysis }
+  | { status: 'success'; data: CandidateAnalysis; isWriting: boolean }
   | { status: 'error'; message: string }
+
+function requestAnalysis(skills: string[], summary: boolean): Promise<CandidateAnalysis> {
+  return fetchApi<CandidateAnalysis>('/api/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ skills, summary }),
+  }, 30_000)
+}
 
 export function FitAnalyser() {
   const [skills, setSkills] = useState<string[]>([])
   const [draft, setDraft] = useState('')
   const [state, setState] = useState<AnalysisState>({ status: 'idle' })
+  const latestRun = useRef(0)
   const isLoading = state.status === 'loading'
+
+  // The guided tour asks for sample skills. Skills the visitor already entered are kept.
+  useEffect(() => {
+    const fillSample = () => setSkills(current => (current.length > 0 ? current : SAMPLE_SKILLS))
+    window.addEventListener(SAMPLE_SKILLS_EVENT, fillSample)
+    return () => window.removeEventListener(SAMPLE_SKILLS_EVENT, fillSample)
+  }, [])
 
   async function analyse() {
     if (isLoading) return
@@ -31,19 +48,24 @@ export function FitAnalyser() {
     setSkills(all)
     setDraft('')
     setState({ status: 'loading' })
+    const run = ++latestRun.current
+    let data: CandidateAnalysis
     try {
-      const data = await fetchApi<CandidateAnalysis>('/api/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skills: all }),
-      }, 30_000)
-      setState({ status: 'success', data })
+      data = await requestAnalysis(all, false)
     } catch (error) {
       setState({
         status: 'error',
         message: error instanceof Error ? error.message : 'Something went wrong. Please try again.',
       })
+      return
     }
+
+    // Show the result now; the AI summary takes a few seconds and replaces the plain one
+    const wantsSummary = data.closestPostings > 0
+    setState({ status: 'success', data, isWriting: wantsSummary })
+    if (!wantsSummary) return
+    const withSummary = await requestAnalysis(all, true).catch(() => data)
+    if (run === latestRun.current) setState({ status: 'success', data: withSummary, isWriting: false })
   }
 
   function handleSubmit(event: FormEvent) {
@@ -69,6 +91,7 @@ export function FitAnalyser() {
         />
         <Button
           type="submit"
+          data-tour="fit-run"
           disabled={isLoading || (skills.length === 0 && !draft.trim())}
           className="h-11 w-full sm:w-auto sm:min-w-48"
           size="lg"
@@ -81,7 +104,7 @@ export function FitAnalyser() {
       <div aria-live="polite" className="empty:hidden mt-6">
         {isLoading && <ResultSkeleton />}
         {state.status === 'error' && <ErrorNotice message={state.message} onRetry={analyse} />}
-        {state.status === 'success' && <FitScoreCard analysis={state.data} isStale={isStale} />}
+        {state.status === 'success' && <FitScoreCard analysis={state.data} isStale={isStale} isWriting={state.isWriting} />}
       </div>
     </Panel>
   )

@@ -1,7 +1,8 @@
 'use client'
 import { useState } from 'react'
 import {
-  ArrowUpRight, Cog, Factory, GraduationCap, HeartPulse, Landmark, Laptop, Layers, ShoppingBag,
+  ArrowUpRight, Briefcase, Cog, ConciergeBell, Factory, GraduationCap, HeartPulse, Landmark, Laptop, Layers,
+  Megaphone, Palette, ShoppingBag,
 } from 'lucide-react'
 import { Panel } from '@/components/ui/panel'
 import type { CareerLevel, CareerPath, Industry } from '@/lib/types'
@@ -15,6 +16,10 @@ const ICONS: Record<Industry, typeof Cog> = {
   education: GraduationCap,
   retail: ShoppingBag,
   manufacturing: Factory,
+  hospitality: ConciergeBell,
+  marketing: Megaphone,
+  creative: Palette,
+  business: Briefcase,
   other: Layers,
 }
 
@@ -78,6 +83,7 @@ function PathCard({ path }: { path: CareerPath }) {
 
   return (
     <Panel
+      tour="career-card"
       title={path.displayName}
       description={`${path.totalJobs.toLocaleString('en-MY')} postings`}
       action={<Icon className="size-5 text-brand-primary" aria-hidden />}
@@ -90,6 +96,7 @@ function PathCard({ path }: { path: CareerPath }) {
       {searchTitle && (
         <a
           href={jobSearchUrl(searchTitle)}
+          data-tour="career-search"
           target="_blank"
           rel="noopener noreferrer"
           className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-brand-primary/20 bg-brand-primary/5 px-3 py-2 text-xs font-medium text-brand-primary outline-none transition-colors hover:border-brand-primary/40 hover:bg-brand-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
@@ -118,6 +125,7 @@ export function CareerPathExplorer({ paths }: { paths: CareerPath[] }) {
             key={value}
             type="button"
             aria-pressed={active === value}
+            data-tour={`career-${value}`}
             onClick={() => setActive(value)}
             className={cn(
               'h-10 rounded-full border px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:h-9',

@@ -54,7 +54,7 @@ export function SkillInput({ skills, draft, onSkillsChange, onDraftChange, disab
   }
 
   return (
-    <div className="space-y-3">
+    <div data-tour="fit-input" className="space-y-3">
       <label htmlFor="skill-input" className="text-sm font-medium text-gray-800">Your skills</label>
       <div className="mt-1.5 flex gap-2">
         <Input

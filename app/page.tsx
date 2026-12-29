@@ -51,7 +51,7 @@ export default function HomePage() {
         </Link>
       </div>
 
-      <dl className="mt-14 grid max-w-xl grid-cols-3 gap-6 sm:gap-10">
+      <dl data-tour="home-stats" className="mt-14 grid max-w-xl grid-cols-3 gap-6 sm:gap-10">
         {stats.map(({ value, label, color }) => (
           <div key={label} className="flex flex-col-reverse justify-end">
             <dt className="mt-1 text-sm text-gray-500">{label}</dt>

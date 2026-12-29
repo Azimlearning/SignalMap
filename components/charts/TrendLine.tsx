@@ -15,8 +15,9 @@ function Sparkline({ skillName, trend, trendPercentage, series }: SkillTrendSeri
       </div>
       <div className="h-12" aria-hidden>
         <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 300, height: 48 }}>
-          <LineChart data={series} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
-            <XAxis dataKey="date" hide />
+          <LineChart data={series.map(point => ({ ...point, time: Date.parse(point.date) }))} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
+            {/* Scaled by date, so a pause in collection shows as a long gap */}
+            <XAxis dataKey="time" type="number" scale="time" domain={['dataMin', 'dataMax']} hide />
             {/* At least ±10% of the value, so small wobbles do not look like swings */}
             <YAxis hide domain={[(min: number) => min * 0.9, (max: number) => max * 1.1]} />
             <Tooltip
@@ -32,7 +33,7 @@ function Sparkline({ skillName, trend, trendPercentage, series }: SkillTrendSeri
               }}
             />
             <Line
-              type="monotone"
+              type="linear"
               dataKey="share"
               stroke={TREND_COLORS[trend]}
               strokeWidth={1.75}
@@ -51,7 +52,8 @@ export function TrendLine({ skills }: { skills: SkillTrendSeries[] }) {
   const series = skills[0]?.series
   return (
     <Panel
-      title="30-day demand trend"
+      tour="trend-lines"
+      title="Demand trend"
       description={series
         ? `Share of all skills mentioned, ${formatDate(series[0].date)} to ${formatDate(series[series.length - 1].date)}`
         : undefined}
@@ -59,7 +61,7 @@ export function TrendLine({ skills }: { skills: SkillTrendSeries[] }) {
       {skills.length === 0 ? (
         <p className="text-sm text-gray-500">Trends need at least two daily snapshots.</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
           {skills.map(skill => <Sparkline key={skill.skillName} {...skill} />)}
         </ul>
       )}

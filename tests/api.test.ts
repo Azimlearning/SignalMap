@@ -47,6 +47,13 @@ test('analyze rejects bad input with 400, never 500', async () => {
   }
 })
 
+test('analyze can skip the AI summary for an instant answer', async () => {
+  const response = await post(JSON.stringify({ skills: ['Excel', 'SQL'], summary: false }))
+  const { data } = await response.json() as { data: { narrativeSource: string; matchScore: number } }
+  assert.equal(data.narrativeSource, 'data')
+  assert.ok(data.matchScore > 0)
+})
+
 test('new jobs are de-duplicated against the file and within a batch', () => {
   const j = (id: string) => ({ id }) as JobPosting
   assert.deepEqual(mergeNewJobs([j('a')], [j('a'), j('b'), j('b'), j('c'), j('d')], 2).map(x => x.id), ['b', 'c'])

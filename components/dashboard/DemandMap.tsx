@@ -5,7 +5,7 @@ import { ErrorNotice } from '@/components/ui/error-notice'
 import { Panel } from '@/components/ui/panel'
 import { TREND_COLORS } from '@/lib/labels'
 import type { SkillDemand, Trend } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { cn, formatDate } from '@/lib/utils'
 import { countActiveFilters, useDashboardStore } from '@/store/dashboardStore'
 
 const LEGEND: Array<{ trend: Trend; label: string }> = [
@@ -14,7 +14,7 @@ const LEGEND: Array<{ trend: Trend; label: string }> = [
   { trend: 'falling', label: 'Falling' },
 ]
 
-export function DemandMap({ initialSkills }: { initialSkills: SkillDemand[] }) {
+export function DemandMap({ initialSkills, trendSince }: { initialSkills: SkillDemand[]; trendSince: string | null }) {
   const filtered = useDashboardStore(s => s.skills)
   const isLoading = useDashboardStore(s => s.isLoading)
   const error = useDashboardStore(s => s.error)
@@ -25,16 +25,17 @@ export function DemandMap({ initialSkills }: { initialSkills: SkillDemand[] }) {
 
   return (
     <Panel
+      tour="demand"
       title="Skills demand"
       description={
         <>
           Top {skills.length || 20} skills by number of postings
           {activeFilters > 0 && ` · ${activeFilters} filter${activeFilters > 1 ? 's' : ''} active`}
-          . Colour shows the 30-day trend across Malaysia.
+          .{trendSince && ` Colour shows the trend across Malaysia since ${formatDate(trendSince)}.`}
         </>
       }
       action={
-        <ul className="flex gap-3 text-xs text-gray-600" aria-label="Bar colours">
+        <ul data-tour="demand-legend" className="flex gap-3 text-xs text-gray-600" aria-label="Bar colours">
           {LEGEND.map(({ trend, label }) => (
             <li key={trend} className="flex items-center gap-1.5">
               <span className="size-2.5 rounded-sm" style={{ background: TREND_COLORS[trend] }} aria-hidden />

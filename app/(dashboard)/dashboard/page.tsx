@@ -10,6 +10,7 @@ import { TrendingSkills } from '@/components/dashboard/TrendingSkills'
 import { buttonVariants } from '@/components/ui/button'
 import { computeHeatmap, getSkillDemand, getTrendingSkills, getTrendResponse } from '@/lib/pipeline/aggregator'
 import { getJobs, getPipelineStatus } from '@/lib/pipeline/dataset'
+import { getTrendStart } from '@/lib/pipeline/history'
 import { formatDate } from '@/lib/utils'
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default function DashboardPage() {
   const jobs = getJobs()
   const status = getPipelineStatus()
   const skills = getSkillDemand(jobs)
+  const trendSince = getTrendStart()
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -45,15 +47,13 @@ export default function DashboardPage() {
         </div>
 
         <div className="w-full min-w-0 flex-1 space-y-5">
-          <DemandMap initialSkills={skills} />
+          <DemandMap initialSkills={skills} trendSince={trendSince} />
           <div className="grid gap-5 xl:grid-cols-2">
-            <TrendingSkills skills={getTrendingSkills(jobs, 8)} />
+            <TrendingSkills skills={getTrendingSkills(jobs, 8)} since={trendSince} />
             <SalaryBands initialSkills={skills} />
           </div>
-          <div className="grid gap-5 xl:grid-cols-[3fr_2fr]">
-            <DemandHeatmap data={computeHeatmap(jobs)} />
-            <TrendLine skills={getTrendResponse(jobs, 6).skills} />
-          </div>
+          <DemandHeatmap data={computeHeatmap(jobs)} />
+          <TrendLine skills={getTrendResponse(jobs, 6).skills} />
           <FitAnalyser />
         </div>
       </div>

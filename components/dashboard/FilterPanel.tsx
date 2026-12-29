@@ -31,7 +31,7 @@ export function FilterPanel({ totalPostings, uniqueSkills }: FilterPanelProps) {
   return (
     <Card>
       <CardContent className="space-y-5">
-        <section aria-labelledby="filters-heading" className="space-y-3">
+        <section data-tour="filters" aria-labelledby="filters-heading" className="space-y-3">
           <div className="flex h-7 items-center justify-between">
             <h2 id="filters-heading" className="text-sm font-semibold text-gray-900">Filters</h2>
             {countActiveFilters(filters) > 0 && (

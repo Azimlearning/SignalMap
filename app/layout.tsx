@@ -2,7 +2,11 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import Link from "next/link"
 import { NavLinks } from "@/components/layout/NavLinks"
+import { Onboarding } from "@/components/onboarding/Onboarding"
+import "@/components/onboarding/ob-tour.css"
 import { config } from "@/lib/config"
+import { listSnapshotDates } from "@/lib/pipeline/history"
+import { formatDate } from "@/lib/utils"
 import "./globals.css"
 
 const geistSans = Geist({
@@ -29,6 +33,8 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const latestSnapshot = listSnapshotDates().at(-1)
+
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-brand-bg">
@@ -64,6 +70,7 @@ export default function RootLayout({
             SignalMap · Team Dang Wangi · Talentbank Tech Hackathon 2026
           </div>
         </footer>
+        <Onboarding dataDate={latestSnapshot ? formatDate(latestSnapshot) : "the last update"} />
       </body>
     </html>
   )

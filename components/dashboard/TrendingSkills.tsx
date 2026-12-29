@@ -1,15 +1,17 @@
 import { Panel } from '@/components/ui/panel'
 import { TrendLabel } from '@/components/ui/trend-label'
 import type { SkillDemand } from '@/lib/types'
+import { formatDate } from '@/lib/utils'
 
-export function TrendingSkills({ skills }: { skills: SkillDemand[] }) {
+export function TrendingSkills({ skills, since }: { skills: SkillDemand[]; since: string | null }) {
   return (
     <Panel
+      tour="trending"
       title="Trending skills"
-      description="Biggest 30-day gains in share of all skills mentioned"
+      description={since ? `Biggest gains in share of all skills mentioned since ${formatDate(since)}` : undefined}
     >
       {skills.length === 0 ? (
-        <p className="text-sm text-gray-500">No skill gained more than 5% in the last 30 days of data.</p>
+        <p className="text-sm text-gray-500">No skill gained more than 5% in this period.</p>
       ) : (
         <ul className="divide-y divide-gray-100">
           {skills.map(skill => (

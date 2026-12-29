@@ -12,7 +12,7 @@ export function SalaryBands({ initialSkills }: { initialSkills: SkillDemand[] })
     .slice(0, 8)
 
   return (
-    <Panel title="Salary by skill" description="Average monthly range in postings that show pay, internships included">
+    <Panel tour="salary" title="Salary by skill" description="Average monthly range in postings that show pay, internships included">
       {withSalary.length === 0 ? (
         <p className="text-sm text-gray-500">No postings with these filters show a salary.</p>
       ) : (

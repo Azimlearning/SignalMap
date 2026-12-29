@@ -8,6 +8,10 @@ const SHORT_LABELS: Partial<Record<Industry, string>> = {
   engineering: 'Eng.',
   education: 'Edu.',
   manufacturing: 'Mfg.',
+  hospitality: 'Hosp.',
+  marketing: 'Sales',
+  creative: 'Creative',
+  business: 'Business',
 }
 
 // Light to dark, each with a text colour that stays readable on it
@@ -29,7 +33,7 @@ export function DemandHeatmap({ data }: { data: HeatmapData }) {
   )
 
   return (
-    <Panel title="Skills by industry" description="Number of postings. Colour compares skills within each industry.">
+    <Panel tour="heatmap" title="Skills by industry" description="Number of postings. Colour compares skills within each industry.">
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Skills by industry table">
         <table className="w-full border-collapse text-xs">
           <thead>
@@ -37,7 +41,7 @@ export function DemandHeatmap({ data }: { data: HeatmapData }) {
               <th scope="col" className="sticky left-0 bg-card py-1.5 pr-3 text-left font-medium text-gray-500">Skill</th>
               {data.industries.map(i => (
                 <th key={i} scope="col" className="px-0.5 py-1.5 text-center font-medium text-gray-600">
-                  <abbr title={i === 'other' ? 'Sales, marketing, hospitality, admin and more' : INDUSTRY_LABELS[i]} className="no-underline">
+                  <abbr title={i === 'other' ? 'Postings that do not name a field' : INDUSTRY_LABELS[i]} className="no-underline">
                     {SHORT_LABELS[i] ?? INDUSTRY_LABELS[i]}
                   </abbr>
                 </th>

@@ -44,27 +44,34 @@ function ScoreCircle({ score }: { score: number }) {
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, tour, children }: { title: string; tour?: string; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-gray-200 p-4">
+    <section data-tour={tour} className="rounded-lg border border-gray-200 p-4">
       <h3 className="mb-3 text-sm font-semibold text-gray-900">{title}</h3>
       {children}
     </section>
   )
 }
 
-export function FitScoreCard({ analysis, isStale }: { analysis: CandidateAnalysis; isStale: boolean }) {
+interface FitScoreCardProps {
+  analysis: CandidateAnalysis
+  isStale: boolean
+  isWriting: boolean  // the AI summary is on its way
+}
+
+export function FitScoreCard({ analysis, isStale, isWriting }: FitScoreCardProps) {
   const { matchedSkills, missingHighDemandSkills, recommendedRoles, unrecognisedSkills, closestPostings } = analysis
 
   return (
     <div className={cn('space-y-4 transition-opacity', isStale && 'opacity-60')}>
-      <div className="flex flex-col items-center gap-5 sm:flex-row">
+      <div data-tour="fit-score" className="flex flex-col items-center gap-5 sm:flex-row">
         {closestPostings > 0 && <ScoreCircle score={analysis.matchScore} />}
         <div className="flex-1">
           <h3 className="mb-1 text-sm font-semibold text-gray-900">Where you stand</h3>
           <p className="text-sm leading-relaxed text-gray-700">{analysis.marketPositioning}</p>
           <p className="mt-2 text-xs text-gray-500">
             {closestPostings > 0 && `Based on the ${closestPostings} postings most like your profile. `}
+            {isWriting && 'AI is writing a personal summary.'}
             {analysis.narrativeSource === 'ai' && 'Summary and learning tips written by AI.'}
           </p>
           {unrecognisedSkills.length > 0 && (
@@ -92,7 +99,7 @@ export function FitScoreCard({ analysis, isStale }: { analysis: CandidateAnalysi
             </Section>
 
             {recommendedRoles.length > 0 && (
-              <Section title="Closest roles">
+              <Section title="Closest roles" tour="fit-roles">
                 <ul className="space-y-2">
                   {recommendedRoles.map(role => (
                     <li key={role.title}>
@@ -121,7 +128,7 @@ export function FitScoreCard({ analysis, isStale }: { analysis: CandidateAnalysi
           </div>
 
           {missingHighDemandSkills.length > 0 && (
-            <Section title="What to learn next">
+            <Section title="What to learn next" tour="fit-gaps">
               <ol className="space-y-3">
                 {missingHighDemandSkills.map((skill, i) => (
                   <li key={skill.name} className="flex gap-3">
