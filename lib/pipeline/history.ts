@@ -16,7 +16,7 @@ export interface NormalizedSnapshot {
 }
 
 const HISTORY_DIR = path.join(process.cwd(), 'lib', 'data', 'history')
-const WINDOW_DAYS = 30
+const WINDOW_SNAPSHOTS = 31        // 30 days when collection runs daily
 const MIN_COUNT = 20              // below this in either snapshot, a percentage is noise
 const STABLE_BAND = 5             // ±5% counts as stable
 
@@ -57,15 +57,16 @@ function loadSnapshot(date: string): NormalizedSnapshot | null {
   return snapshot
 }
 
-// Snapshot dates in the 30 days up to the newest one. The window ends at the newest snapshot,
-// not today, so trends stay correct after data collection stops.
-export function windowDates(dates: string[], days = WINDOW_DAYS): string[] {
-  const latest = dates.at(-1)
-  if (!latest) return []
-  const cutoff = new Date(`${latest}T00:00:00Z`)
-  cutoff.setUTCDate(cutoff.getUTCDate() - days)
-  const from = cutoff.toISOString().slice(0, 10)
-  return dates.filter(date => date >= from)
+// The newest snapshots, counted rather than dated: after a pause in collection the window reaches
+// back across the gap instead of shrinking to one point. Screens name its start date.
+export function windowDates(dates: string[], size = WINDOW_SNAPSHOTS): string[] {
+  return dates.slice(-size)
+}
+
+// The date trends are measured from, or null when there is nothing to compare yet.
+export function getTrendStart(): string | null {
+  const dates = windowDates(listSnapshotDates())
+  return dates.length > 1 ? dates[0] : null
 }
 
 function shareOf(snapshot: NormalizedSnapshot, key: string): number {

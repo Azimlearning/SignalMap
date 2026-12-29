@@ -11,6 +11,10 @@ export const INDUSTRY_LABELS: Record<Industry, string> = {
   education: 'Education',
   retail: 'Retail',
   manufacturing: 'Manufacturing',
+  hospitality: 'Hospitality & events',
+  marketing: 'Sales & marketing',
+  creative: 'Creative & media',
+  business: 'Business & operations',
   other: 'Other',
 }
 

@@ -12,6 +12,7 @@ export interface JobPosting {
   seniority: 'junior' | 'mid' | 'senior' | 'lead'
   rawDescription: string
   extractedSkills?: ExtractedSkill[]
+  skillsFrom?: 'ai'            // skills read by AI because the source listed none
   postedAt: string // ISO date
   source: 'seed' | 'jobstreet' | 'myfuturejobs' | 'jsearch' | 'wobb'
 }
@@ -32,7 +33,7 @@ export interface SkillDemand {
   avgSalaryMin?: number
   avgSalaryMax?: number
   trend: Trend
-  trendPercentage?: number     // 30-day change in share of skill mentions; absent when too few postings
+  trendPercentage?: number     // change in share of skill mentions; absent when too few postings
 }
 
 export type Trend = 'rising' | 'stable' | 'falling'
@@ -127,6 +128,10 @@ export type Industry =
   | 'education'
   | 'retail'
   | 'manufacturing'
+  | 'hospitality'
+  | 'marketing'
+  | 'creative'
+  | 'business'
   | 'other'
 
 export type City =

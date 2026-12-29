@@ -36,7 +36,12 @@ test('transformJobs removes repeated ids, merges spellings and drops impossible 
 })
 
 test('marketing roles are not technology, and word stems match', () => {
-  assert.equal(classifyIndustry('Digital Marketing Intern', ['Digital Marketing', 'Content Creation']), 'other')
+  assert.equal(classifyIndustry('Digital Marketing Intern', ['Digital Marketing', 'Content Creation']), 'marketing')
+  assert.equal(classifyIndustry('Guest Experience Expert'), 'hospitality')
+  assert.equal(classifyIndustry('Graphic Designer'), 'creative')
+  assert.equal(classifyIndustry('Human Resources Intern'), 'business')
+  assert.equal(classifyIndustry('Sales Engineer'), 'engineering')
+  assert.equal(classifyIndustry('University Intern'), 'other')
   assert.equal(classifyIndustry('Senior Software Engineer'), 'technology')
   assert.equal(classifyIndustry('Accountant'), 'finance')
   assert.equal(classifyIndustry('Finance Executive'), 'finance')
@@ -96,11 +101,8 @@ test('skills with few postings get no percentage', () => {
   assert.deepEqual(computeTrend(skillKey('Rust'), a, b), { trend: 'stable' })
 })
 
-test('the trend window ends at the newest snapshot, not today', () => {
-  assert.deepEqual(
-    windowDates(['2026-01-01', '2026-05-02', '2026-05-31', '2026-06-01']),
-    ['2026-05-02', '2026-05-31', '2026-06-01'],
-  )
+test('the trend window counts snapshots, so it spans a pause in collection', () => {
+  assert.deepEqual(windowDates(['2026-10-04', '2026-10-05', '2026-10-06', '2026-12-29'], 3), ['2026-10-05', '2026-10-06', '2026-12-29'])
   assert.deepEqual(windowDates([]), [])
 })
 

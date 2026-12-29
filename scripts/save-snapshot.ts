@@ -7,10 +7,9 @@
  * Reads all jobs from lib/data/ (seed + scraped), computes current skill demand
  * counts, and writes a dated snapshot to lib/data/history/YYYY-MM-DD.json.
  *
- * The dashboard compares the newest snapshot with the one 30 days earlier.
+ * The dashboard compares the newest snapshot with the one 30 snapshots earlier.
  *
  * Run this script after scraping:
- *   npx tsx scripts/scrape-jobstreet.ts
  *   npx tsx scripts/scrape-myfuturejobs.ts
  *   npx tsx scripts/extract-skills.ts
  *   npx tsx scripts/save-snapshot.ts   ← this file
@@ -25,7 +24,8 @@ const MIN_CONFIDENCE = 0.7
 function computeSkillCounts(jobs: JobPosting[]): Record<string, number> {
   const counts: Record<string, number> = {}
   for (const job of jobs) {
-    if (!job.extractedSkills) continue
+    // Older snapshots have no AI-read skills, so counting them now would look like a jump in demand
+    if (!job.extractedSkills || job.skillsFrom === 'ai') continue
     const seen = new Set<string>()
     for (const skill of job.extractedSkills) {
       if (skill.confidence < MIN_CONFIDENCE || seen.has(skill.name)) continue

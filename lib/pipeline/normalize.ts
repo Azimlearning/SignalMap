@@ -8,9 +8,13 @@ const INDUSTRY_PATTERNS: Array<[RegExp, Industry]> = [
   [/\b(teach\w*|school|education\w*|tutor\w*|academic|lectur\w*|curriculum|kindergarten)\b/i, 'education'],
   [/\b(software|cloud|cyber\w*|developer|programmer|programming|devops|front.?end|back.?end|full.?stack|machine learning|artificial intelligence|ai|data (engineer\w*|scien\w*|analy\w*|architect\w*|warehous\w*)|information technology|it (support|executive|manager|admin\w*|intern\w*|engineer\w*|specialist|officer|project\w*|infrastructure|security)|python|javascript|typescript|java|sql|php|react(\.js)?|node\.js|aws|azure|docker|kubernetes|linux|network (engineer\w*|admin\w*|security)|ui\/ux|web develop\w*|mobile app\w*|quality assurance testing|software testing)\b/i, 'technology'],
   [/\b(financ\w*|bank(s|er|ers|ing)?|accountant\w*|accounting|accounts|accountancy|audit\w*|invest(or|ment|ments|ing)|insurance|trading|economic\w*|fintech|treasury|tax|taxation|payroll|bookkeeping)\b/i, 'finance'],
-  [/\b(civil|mechanical|mechatronics|electrical|electronic|chemical|oil|gas|structural|petrochemical|engineer\w*|quantity survey\w*|autocad|construction)\b/i, 'engineering'],
-  [/\b(retail\w*|shop|store|e-?commerce|fmcg|merchandis\w*|cashier\w*|barista\w*)\b/i, 'retail'],
+  [/\b(civil|mechanical|mechatronics|electrical|electronic|chemical|oil|gas|structural|petrochemical|engineer\w*|technician\w*|quantity survey\w*|autocad|construction)\b/i, 'engineering'],
+  [/\b(hotel\w*|guest\w*|chef\w*|commis|cook\w*|kitchen|culinary|baker\w*|barista\w*|coffee|restaurant\w*|waiter\w*|waitress\w*|steward\w*|bartender\w*|housekeep\w*|concierge|front (desk|office)|service crew|food (and|&) beverage|food preparation|banquet\w*|hospitality|resort\w*|spa|tour\w*|travel|events?|event (planning|management))\b|f&b/i, 'hospitality'],
+  [/\b(graphic\w*|designer\w*|video\w*|multimedia|photograph\w*|animat\w*|illustrat\w*|photoshop|content (creat\w*|writ\w*|produc\w*)|copywrit\w*|editor\w*|creative\w*|journalis\w*|interior design\w*|adobe [a-z]+)\b/i, 'creative'],
+  [/\b(retail\w*|shop|store|e-?commerce|fmcg|merchandis\w*|cashier\w*)\b/i, 'retail'],
   [/\b(manufactur\w*|factory|production (operator|planner|planning|supervisor|manager|engineer|executive)|assembly|quality (control|assurance|inspect\w*)|qa\/?qc|plant|machinist)\b/i, 'manufacturing'],
+  [/\b(sales|marketing|market research|business development|brand\w*|advertis\w*|social media|public relations|telemarket\w*|seo|influencer\w*|live ?host\w*|media (buying|planning))\b/i, 'marketing'],
+  [/\b(admin\w*|human resources?|hr|recruit\w*|talent acquisition|procurement|purchas\w*|logistics?|warehous\w*|supply chain|inventory|shipping|driver\w*|customer (service|support|experience|success)|call cent(er|re)|operations?|secretar\w*|clerk\w*|receptionist\w*|legal|lawyer\w*|paralegal|compliance|project (manager|management|executive|coordinator)|data entry|security (officer|guard)|loss prevention)\b/i, 'business'],
 ]
 
 export function mapIndustry(text: string): Industry {
