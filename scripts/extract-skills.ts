@@ -5,68 +5,10 @@
  * Prompts for confirmation before processing seed jobs.
  * Scraped jobs (from fetch-jsearch / scrapers) are processed automatically.
  */
-import * as fs from 'node:fs'
-import * as path from 'node:path'
 import * as readline from 'node:readline'
+import { errorMessage, loadEnvLocal, readJobs, SCRAPED_PATH, SEED_PATH, sleep, writeJson } from './lib/shared'
 
-// Load .env.local for local development
-const envPath = path.resolve(__dirname, '../.env.local')
-if (fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, 'utf-8').split('\n')) {
-    const m = line.match(/^([A-Z0-9_]+)=(.*)$/)
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim()
-  }
-}
-
-// Bootstrap path aliases for scripts (tsx handles tsconfig.json paths)
-import type { JobPosting, ExtractedSkill } from '../lib/types/index'
-
-const SEED_PATH = path.resolve(__dirname, '../lib/data/seed-jobs.json')
-const SCRAPED_PATH = path.resolve(__dirname, '../lib/data/scraped-jobs.json')
-
-const EXTRACTION_PROMPT = `You are a skill extraction specialist for Malaysian job market analysis.
-
-Given this job description, extract all skills mentioned.
-Return ONLY valid JSON — no markdown, no explanation:
-{
-  "skills": [
-    {
-      "name": "string (normalized, e.g. 'React.js' not 'reactjs')",
-      "category": "programming-language|framework-library|cloud-devops|data-analytics|design|management|soft-skill|domain-knowledge|certification|tool",
-      "confidence": 0.0,
-      "frequency": 1
-    }
-  ]
-}
-
-Job Description:
-{JD_TEXT}`
-
-async function extractSkills(description: string): Promise<ExtractedSkill[]> {
-  const { default: OpenAI } = await import('openai')
-  const apiKey = process.env.OPENROUTER_API_KEY
-  if (!apiKey) throw new Error('OPENROUTER_API_KEY not set in environment')
-
-  const client = new OpenAI({
-    apiKey,
-    baseURL: 'https://openrouter.ai/api/v1',
-    defaultHeaders: { 'HTTP-Referer': 'https://signalmap.vercel.app', 'X-Title': 'SignalMap' },
-  })
-  const userPrompt = EXTRACTION_PROMPT.replace('{JD_TEXT}', description)
-
-  const completion = await client.chat.completions.create({
-    model: 'openai/gpt-4o-mini',
-    max_tokens: 800,
-    messages: [{ role: 'user', content: userPrompt }],
-    response_format: { type: 'json_object' },
-  })
-
-  const text = completion.choices[0]?.message?.content ?? ''
-  if (!text) throw new Error('No content in response')
-
-  const parsed = JSON.parse(text) as { skills: ExtractedSkill[] }
-  return parsed.skills.filter(s => s.name && s.confidence > 0)
-}
+const MAX_FAILURES_IN_A_ROW = 3
 
 function prompt(question: string): Promise<string> {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
@@ -74,9 +16,8 @@ function prompt(question: string): Promise<string> {
 }
 
 async function processFile(filePath: string, requireConfirm: boolean): Promise<number> {
-  if (!fs.existsSync(filePath)) return 0
-
-  const jobs: JobPosting[] = JSON.parse(fs.readFileSync(filePath, 'utf-8'))
+  const jobs = readJobs(filePath)
+  if (jobs.length === 0) return 0
   const needsExtraction = jobs.filter(j => !j.extractedSkills || j.extractedSkills.length === 0)
 
   if (needsExtraction.length === 0) {
@@ -91,25 +32,36 @@ async function processFile(filePath: string, requireConfirm: boolean): Promise<n
     if (answer.toLowerCase() !== 'y') { console.log('   Skipped.'); return 0 }
   }
 
+  // Imported here because the AI client reads its key when it loads, after loadEnvLocal()
+  const { extractSkillsFromJD } = await import('../lib/claude/extractor')
+
   let processed = 0
-  for (const job of jobs) {
-    if (job.extractedSkills && job.extractedSkills.length > 0) continue
+  let failures = 0
+  for (const job of needsExtraction) {
     try {
       process.stdout.write(`   [${processed + 1}/${needsExtraction.length}] ${job.id}... `)
-      job.extractedSkills = await extractSkills(job.rawDescription)
+      job.extractedSkills = await extractSkillsFromJD(job.rawDescription)
       console.log(`✓ ${job.extractedSkills.length} skills`)
       processed++
-      await new Promise(r => setTimeout(r, 1000))
+      failures = 0
+      await sleep(1000)
     } catch (err) {
-      console.log(`✗ ${err instanceof Error ? err.message : String(err)}`)
+      console.log(`✗ ${errorMessage(err)}`)
+      failures++
+      if (failures >= MAX_FAILURES_IN_A_ROW) {
+        console.error(`   Stopping: ${failures} failures in a row. Check the OpenRouter key and credits.`)
+        process.exitCode = 1
+        break
+      }
     }
   }
 
-  fs.writeFileSync(filePath, JSON.stringify(jobs, null, 2))
+  if (processed > 0) writeJson(filePath, jobs)
   return processed
 }
 
 async function main() {
+  loadEnvLocal()
   console.log('🔬 SignalMap — Skill Extraction\n')
 
   console.log('📁 seed-jobs.json')
@@ -121,9 +73,12 @@ async function main() {
   const total = seedCount + scrapedCount
   if (total > 0) {
     console.log(`\n✅ Done. Extracted skills for ${total} job(s).`)
-  } else {
+  } else if (!process.exitCode) {
     console.log('\n✅ Nothing to process.')
   }
 }
 
-main().catch(console.error)
+main().catch(error => {
+  console.error(error)
+  process.exit(1)
+})
