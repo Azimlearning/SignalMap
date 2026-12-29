@@ -4,12 +4,13 @@ interface RunLimits {
 }
 
 const MODEL_REST_MS = 60_000        // after a rate limit, error, timeout or unusable answer
-const ACCOUNT_REST_MS = 10 * 60_000 // after a rejected key: every model would fail the same way
+const ACCOUNT_REST_MS = 10 * 60_000 // after a rejected key or a used-up day: every model would fail the same way
 const MIN_ATTEMPT_MS = 1_000
 
-function statusOf(error: unknown): number | undefined {
+// OpenRouter allows a set number of free requests a day per account, whichever model is asked
+function isAccountProblem(error: unknown): boolean {
   const status = (error as { status?: unknown } | null)?.status
-  return typeof status === 'number' ? status : undefined
+  return status === 401 || (status === 429 && error instanceof Error && error.message.includes('per-day'))
 }
 
 // Shares calls across the models. Each call starts one model further along the list, a model that
@@ -41,7 +42,7 @@ export function createRotation(models: readonly string[], now: () => number = Da
           return await ask(model, Math.min(modelTimeoutMs, timeLeft))
         } catch (error) {
           failures.push(`${model}: ${error instanceof Error ? error.message : String(error)}`)
-          if (statusOf(error) === 401) {
+          if (isAccountProblem(error)) {
             accountRestsUntil = now() + ACCOUNT_REST_MS
             break
           }

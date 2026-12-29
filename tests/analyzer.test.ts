@@ -101,11 +101,14 @@ test('free models take turns, and a failing one hands over and rests', async () 
   assert.equal(asked.at(-2), 'b')
 })
 
-test('a rejected key stops at once and pauses AI for a while', async () => {
+for (const [name, failure] of [
+  ['a rejected key', Object.assign(new Error('bad key'), { status: 401 })],
+  ['a used-up daily allowance', Object.assign(new Error('429 Rate limit exceeded: free-models-per-day'), { status: 429 })],
+] as const) test(`${name} stops at once and pauses AI for a while`, async () => {
   let time = 0
   let calls = 0
   const rotation = createRotation(['a', 'b'], () => time)
-  const ask = async () => { calls++; throw Object.assign(new Error('bad key'), { status: 401 }) }
+  const ask = async () => { calls++; throw failure }
   await assert.rejects(rotation.run(ask, LIMITS))
   assert.equal(calls, 1)
   assert.equal(rotation.isAvailable(), false)

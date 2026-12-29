@@ -7,7 +7,7 @@
  */
 import { errorMessage, loadEnvLocal, numberArg, readJobs, SCRAPED_PATH, SEED_PATH, writeJson } from './lib/shared'
 
-const BATCH_SIZE = 40
+const BATCH_SIZE = 80 // free accounts get 50 requests a day, so each one should count
 const PARALLEL = 3
 const MAX_FAILED_ROUNDS = 3
 
@@ -49,7 +49,7 @@ async function main() {
     if (results.every(result => result.status === 'rejected')) {
       failedRounds++
       if (failedRounds >= MAX_FAILED_ROUNDS) {
-        console.error('   Stopping: no free model is answering. Check OPENROUTER_API_KEY, or try again later.')
+        console.error('   Stopping: no free model is answering. The daily free allowance may be used up; run this again tomorrow, or check OPENROUTER_API_KEY.')
         process.exitCode = 1
         break
       }
