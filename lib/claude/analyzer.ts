@@ -1,11 +1,11 @@
-import { AI_MODELS, claudeClient, parseJsonReply } from '@/lib/claude/client'
+import { askForJson } from '@/lib/claude/client'
 import type { CandidateAnalysis } from '@/lib/types'
 
 // The score, matches, gaps, roles and salaries come from posting data (lib/analyzer/fit.ts).
 // The model only explains them and suggests how to learn the missing skills, so it cannot
 // invent demand figures or pay.
 
-function buildPrompt(analysis: CandidateAnalysis): string {
+export function buildPrompt(analysis: CandidateAnalysis): string {
   const facts = {
     candidateSkills: analysis.inputSkills,
     fitScore: analysis.matchScore,
@@ -32,13 +32,14 @@ Return ONLY valid JSON:
 }
 
 export async function addNarrative(analysis: CandidateAnalysis): Promise<CandidateAnalysis> {
-  const completion = await claudeClient.chat.completions.create({
-    model: AI_MODELS.analysis,
-    max_tokens: 700,
-    messages: [{ role: 'user', content: buildPrompt(analysis) }],
-    response_format: { type: 'json_object' },
+  return askForJson({
+    prompt: buildPrompt(analysis),
+    maxTokens: 700,
+    parse: reply => mergeNarrative(analysis, reply),
+    // Someone is waiting, and the data-only answer is ready if no model is quick enough
+    modelTimeoutMs: 10_000,
+    totalTimeoutMs: 18_000,
   })
-  return mergeNarrative(analysis, parseJsonReply(completion.choices[0]?.message?.content))
 }
 
 // Accepts whatever the model returned and keeps only the parts that are usable.

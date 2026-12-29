@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { analyzeFit } from '@/lib/analyzer/fit'
 import { mergeNarrative } from '@/lib/claude/analyzer'
-import { isAiPaused, noteAiFailure, parseJsonReply } from '@/lib/claude/client'
-import { parseSkills } from '@/lib/claude/extractor'
+import { parseJsonReply } from '@/lib/claude/client'
+import { buildVocabulary, parseSkillLists } from '@/lib/claude/extractor'
+import { createRotation } from '@/lib/claude/rotation'
 import { getJobs } from '@/lib/pipeline/dataset'
 
 const jobs = getJobs()
@@ -69,23 +70,54 @@ test('unusable AI replies are rejected so the data result is kept', () => {
   assert.deepEqual(parseJsonReply('```json\n{"a":1}\n```'), { a: 1 })
 })
 
-test('AI calls pause after an account error, not after a hiccup', () => {
-  const now = Date.now()
-  noteAiFailure({ status: 500 }, now)
-  assert.equal(isAiPaused(now), false)
-  noteAiFailure({ status: 402 }, now)
-  assert.equal(isAiPaused(now + 1), true)
-  assert.equal(isAiPaused(now + 11 * 60_000), false)
+test('AI-read skills are limited to names employers use and traits the text states', () => {
+  const vocabulary = buildVocabulary(jobs)
+  const posting = (title: string, rawDescription: string) => ({ ...jobs[0], title, rawDescription })
+  const pair = [posting('Clerk', 'Keep records in Excel.'), posting('Host', 'Good communication needed.')]
+  const lists = parseSkillLists({ 1: ['microsoft excel', 'Quantum Juggling', 'Teamwork', 7], 2: ['Communication'] }, pair, vocabulary)
+  assert.deepEqual(lists.map(skills => skills.map(s => s.name.toLowerCase())), [['excel'], ['communication']])
+  assert.throws(() => parseSkillLists({}, pair, vocabulary))
+  assert.throws(() => parseSkillLists(null, pair, vocabulary))
 })
 
-test('extracted skills are validated', () => {
-  const skills = parseSkills({
-    skills: [
-      { name: 'SQL', category: 'data-analytics', confidence: 1.4, frequency: 0 },
-      { name: '', category: 'tool', confidence: 1, frequency: 1 },
-      { name: 'X', category: 'nonsense', confidence: 1, frequency: 1 },
-    ],
-  })
-  assert.deepEqual(skills, [{ name: 'SQL', category: 'data-analytics', confidence: 1, frequency: 1 }])
-  assert.throws(() => parseSkills({}))
+const LIMITS = { modelTimeoutMs: 100, totalTimeoutMs: 1000 }
+
+test('free models take turns, and a failing one hands over and rests', async () => {
+  let time = 0
+  const rotation = createRotation(['a', 'b', 'c'], () => time)
+  const asked: string[] = []
+  const ask = async (model: string) => {
+    asked.push(model)
+    if (model === 'b') throw new Error('busy')
+    return model
+  }
+  assert.equal(await rotation.run(ask, LIMITS), 'a')
+  assert.equal(await rotation.run(ask, LIMITS), 'c')
+  assert.equal(await rotation.run(ask, LIMITS), 'c')
+  assert.equal(await rotation.run(ask, LIMITS), 'a')
+  assert.deepEqual(asked, ['a', 'b', 'c', 'c', 'a'])
+  time = 61_000
+  assert.equal(await rotation.run(ask, LIMITS), 'c')
+  assert.equal(asked.at(-2), 'b')
+})
+
+test('a rejected key stops at once and pauses AI for a while', async () => {
+  let time = 0
+  let calls = 0
+  const rotation = createRotation(['a', 'b'], () => time)
+  const ask = async () => { calls++; throw Object.assign(new Error('bad key'), { status: 401 }) }
+  await assert.rejects(rotation.run(ask, LIMITS))
+  assert.equal(calls, 1)
+  assert.equal(rotation.isAvailable(), false)
+  time = 11 * 60_000
+  assert.equal(rotation.isAvailable(), true)
+})
+
+test('the total time limit is respected', async () => {
+  let time = 0
+  const rotation = createRotation(['a', 'b', 'c'], () => time)
+  const given: number[] = []
+  const ask = async (_: string, timeout: number) => { given.push(timeout); time += 6_000; throw new Error('slow') }
+  await assert.rejects(rotation.run(ask, { modelTimeoutMs: 6_000, totalTimeoutMs: 8_000 }))
+  assert.deepEqual(given, [6_000, 2_000])
 })
