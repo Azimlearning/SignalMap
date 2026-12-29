@@ -67,6 +67,7 @@ A standard polish pass on a closed project: fix what did not work, make the exis
 **Interface** (`app`, `components`, `store`)
 - Pages are rendered at build time. The data date is shown.
 - One card, heading, error and trend style across the app. Buttons use the brand indigo.
+- The app has its own logo, favicon, phone icons and link preview image. See `brand/BRAND.md`.
 - Phone layouts, keyboard use, focus rings, reduced motion and screen reader labels were improved.
 - Small samples are labelled on career paths.
 - The heatmap uses the full width, with the trend lines below it.

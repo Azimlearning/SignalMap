@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/readme/logo.svg" width="120" alt="SignalMap logo: a map pin holding a small rising chart">
+
 # SignalMap
 
 **Signal, not noise.**<br>
@@ -181,6 +183,7 @@ docs/         project documents and README pictures
 |---|---|
 | [`docs/CONTEXT.md`](docs/CONTEXT.md) | The current state of the project and the decisions behind it |
 | [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md) | What changed after the hackathon, with before and after pictures |
+| [`docs/brand/BRAND.md`](docs/brand/BRAND.md) | The logo, colours and how to use them |
 | [`docs/PRD.md`](docs/PRD.md) | The original product requirements |
 | [`docs/CONCEPT_BRIEF.md`](docs/CONCEPT_BRIEF.md) | The hackathon concept brief |
 
