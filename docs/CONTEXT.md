@@ -208,8 +208,6 @@ What judges expect at final submission:
 **Member 01 — Team Lead:**
 - Name: Fakhrul Azim Bin Ahmed Mardzukie
 - Role: Engineering AI Lead
-- Email: fakhrul_22012087@utp.edu.my | fakhrulazim.am@gmail.com
-- Mobile: +60197125300
 - LinkedIn: https://www.linkedin.com/in/fakhrulazim/
 - GitHub: https://github.com/Azimlearning/
 - Country: Malaysia
@@ -219,8 +217,6 @@ What judges expect at final submission:
 **Member 02:**
 - Name: Muhammad Khaidhir Bin Mohd Razin
 - Role: Backend Developer
-- Email: Khaidhirrazin04@gmail.com
-- Mobile: +60115950 3786
 - LinkedIn: https://www.linkedin.com/in/khaidhir
 - GitHub: https://github.com/Aidirrr
 - University: Universiti Teknologi PETRONAS (UTP)
@@ -228,8 +224,6 @@ What judges expect at final submission:
 **Member 03:**
 - Name: Nur Alia Syahira Binti Nor Azam
 - Role: TBD
-- Email: aliasyaask285@gmail.com
-- Mobile: +60172773272
 - LinkedIn: https://www.linkedin.com/in/alia-syahira-6b064216b/
 - GitHub: https://github.com/aliasya
 - University: Universiti Teknologi PETRONAS (UTP)
@@ -237,8 +231,6 @@ What judges expect at final submission:
 **Member 04:**
 - Name: Nur Farah Binti Ahmad Nazri
 - Role: TBD
-- Email: nurfarahmadnazri@gmail.com | UTP: nur_22007916@utp.edu.my
-- Mobile: +60105553790
 - LinkedIn: https://www.linkedin.com/in/nurfarahahmadnazri
 - GitHub: https://github.com/farahjayy
 - University: Universiti Teknologi PETRONAS (UTP) — 2nd year CS, PETRONAS Scholar
@@ -272,7 +264,7 @@ What judges expect at final submission:
 - [x] Section 04 — Prototype URL: https://signal-map-silk.vercel.app/ ✅
 - [x] Section 05 — Supporting materials ✅
 - [x] Section 06 — Commitment checkbox ✅
-- [x] **SUBMITTED** — Confirmation sent to fakhrul_22012087@utp.edu.my
+- [x] **SUBMITTED** — Confirmation sent to the team
 - [ ] Awaiting review — Talentbank responds within 7 days (by ~June 22, 2026)
 
 ---
@@ -390,11 +382,16 @@ export const AI_MODELS = {
 This list replaces the matching older entries below. Reasons and evidence are in `docs/IMPROVEMENTS.md`.
 
 - `lib/pipeline/dataset.ts` is the one place that loads and caches the dataset. Pages and API routes call `getJobs()`.
-- `lib/pipeline/history.ts` computes trends from the saved snapshots, as change in share of all skills mentioned over 30 days. `SEED_TREND_MAP` and the synthetic trend lines are gone.
+- `lib/pipeline/history.ts` computes trends from the newest 31 snapshots, as change in share of all skills mentioned. `SEED_TREND_MAP` and the synthetic trend lines are gone.
 - `lib/pipeline/normalize.ts` holds every mapping (industry, city, seniority, salary, title), shared with the scripts.
 - `lib/analyzer/fit.ts` replaces `lib/analyzer/gap.ts`. It computes the score, gaps, roles and salaries from postings. `lib/claude/analyzer.ts` only adds the written summary and learning tips.
 - `lib/api/respond.ts` handles errors, parameters and cache headers for every API route.
 - `/`, `/dashboard` and `/career-path` are rendered at build time. The dashboard calls the API only when a filter is set, and filters live in the URL.
+- AI runs on free OpenRouter models only. `lib/claude/client.ts` lists them and `lib/claude/rotation.ts` takes turns, hands over when one fails and rests it for a minute. This replaces GPT-4o and GPT-4o-mini everywhere below.
+- `Industry` gained hospitality, marketing, creative and business. `lib/data/industry-map.json` was removed because nothing read it.
+- `scripts/extract-skills.ts` reads skills for postings that list none, in batches, using only skill names employers already use. Those postings carry `skillsFrom: 'ai'` and are left out of trend snapshots.
+- JobStreet refuses automated visits, so its scraper is no longer part of `npm run scrape` or the workflow.
+- `components/onboarding/` holds the welcome slides and guided tour. It opens on a browser's first visit to any page, since there is no sign-in, and the Tour button replays it. Chapters: Start here, Skills in demand, Trends and pay, Your fit, Career paths. Targets are `data-tour` attributes.
 - `scripts/lib/shared.ts` holds the helpers all data scripts share.
 - `npm test` runs the checks in `tests/`.
 
