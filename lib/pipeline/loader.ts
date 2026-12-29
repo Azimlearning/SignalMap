@@ -8,14 +8,13 @@ export function loadSeedJobs(): JobPosting[] {
 }
 
 export function loadScrapedJobs(): JobPosting[] {
+  const filePath = path.join(process.cwd(), 'lib', 'data', 'scraped-jobs.json')
+  if (!fs.existsSync(filePath)) return []
   try {
-    const filePath = path.join(process.cwd(), 'lib', 'data', 'scraped-jobs.json')
     return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as JobPosting[]
-  } catch {
+  } catch (error) {
+    // Fall back to the seed jobs, but say so: a corrupt file must not look like an empty one.
+    console.error('[pipeline] scraped-jobs.json could not be read, using seed jobs only', error)
     return []
   }
-}
-
-export function loadAllJobs(): JobPosting[] {
-  return [...loadSeedJobs(), ...loadScrapedJobs()]
 }

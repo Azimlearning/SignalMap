@@ -19,7 +19,7 @@ export interface JobPosting {
 export interface ExtractedSkill {
   name: string           // normalized: "React.js"
   category: SkillCategory
-  confidence: number     // 0-1, Claude's confidence in extraction
+  confidence: number     // 0-1, model confidence in the extraction
   frequency: number      // how often mentioned in this JD
 }
 
@@ -31,8 +31,65 @@ export interface SkillDemand {
   cities: City[]
   avgSalaryMin?: number
   avgSalaryMax?: number
-  trend: 'rising' | 'stable' | 'falling'
+  trend: Trend
+  trendPercentage?: number     // 30-day change in share of skill mentions; absent when too few postings
+}
+
+export type Trend = 'rising' | 'stable' | 'falling'
+
+export type Seniority = JobPosting['seniority']
+
+export interface IndustryStat {
+  industry: Industry
+  displayName: string
+  postingCount: number
+  percentageOfTotal: number
+  topSkills: string[]
+}
+
+export interface CareerLevel {
+  seniority: Seniority
+  label: string
+  jobCount: number
+  topTitles: string[]
+  topSkills: string[]
+  avgSalaryMin?: number
+  avgSalaryMax?: number
+}
+
+export interface CareerPath {
+  industry: Industry
+  displayName: string
+  totalJobs: number
+  levels: CareerLevel[]
+}
+
+export interface SkillTrendSeries {
+  skillName: string
+  trend: Trend
   trendPercentage?: number
+  series: Array<{ date: string; count: number; share: number }>
+}
+
+export interface TrendResponse {
+  skills: SkillTrendSeries[]
+  snapshotCount: number
+  hasRealData: boolean
+}
+
+export interface HeatmapData {
+  industries: Industry[]
+  rows: Array<{ skillName: string; counts: Partial<Record<Industry, number>> }>
+}
+
+export interface PipelineStatus {
+  seedJobs: number
+  scrapedJobs: number
+  totalJobs: number
+  uniqueSkills: number
+  snapshotDates: string[]
+  latestSnapshot: string | null
+  dataFreshness: 'seed-only' | 'live'
 }
 
 export interface CandidateAnalysis {
@@ -41,7 +98,10 @@ export interface CandidateAnalysis {
   matchedSkills: string[]
   missingHighDemandSkills: MissingSkill[]
   recommendedRoles: RecommendedRole[]
-  marketPositioning: string    // Claude's narrative summary
+  marketPositioning: string    // narrative summary, written by AI or built from the data
+  narrativeSource: 'ai' | 'data'
+  closestPostings: number      // how many similar postings the score is based on
+  unrecognisedSkills: string[] // inputs that no posting mentions
 }
 
 export interface MissingSkill {
@@ -92,8 +152,7 @@ export type SkillCategory =
 export interface DashboardFilters {
   industry: Industry | 'all'
   city: City | 'all'
-  seniority: JobPosting['seniority'] | 'all'
-  timeWindow: '7d' | '30d' | '90d' | 'all'
+  seniority: Seniority | 'all'
 }
 
 export interface ApiResponse<T> {

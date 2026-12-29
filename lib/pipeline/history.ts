@@ -1,118 +1,119 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import type { SkillDemand } from '@/lib/types'
+import type { SkillDemand, SkillTrendSeries, Trend } from '@/lib/types'
+import { skillKey } from './skills'
 
 export interface SkillSnapshot {
-  date: string       // YYYY-MM-DD
+  date: string                    // YYYY-MM-DD
   totalJobs: number
-  skills: Record<string, number>  // skillName → postingCount
+  skills: Record<string, number>  // skill name as scraped → posting count
+}
+
+export interface NormalizedSnapshot {
+  date: string
+  mentions: number                // sum of every skill count
+  counts: Map<string, number>     // skillKey → posting count
 }
 
 const HISTORY_DIR = path.join(process.cwd(), 'lib', 'data', 'history')
+const WINDOW_DAYS = 30
+const MIN_COUNT = 20              // below this in either snapshot, a percentage is noise
+const STABLE_BAND = 5             // ±5% counts as stable
 
-function ensureHistoryDir(): string {
-  if (!fs.existsSync(HISTORY_DIR)) fs.mkdirSync(HISTORY_DIR, { recursive: true })
-  return HISTORY_DIR
-}
-
-export function saveSnapshot(snapshot: SkillSnapshot): void {
-  const dir = ensureHistoryDir()
-  fs.writeFileSync(path.join(dir, `${snapshot.date}.json`), JSON.stringify(snapshot, null, 2))
-}
-
-export function loadSnapshot(date: string): SkillSnapshot | null {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(HISTORY_DIR, `${date}.json`), 'utf-8')) as SkillSnapshot
-  } catch {
-    return null
-  }
-}
+const snapshotCache = new Map<string, NormalizedSnapshot | null>()
 
 export function listSnapshotDates(): string[] {
-  try {
-    return fs
-      .readdirSync(HISTORY_DIR)
-      .filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f))
-      .map(f => f.replace('.json', ''))
-      .sort()
-  } catch {
-    return []
+  if (!fs.existsSync(HISTORY_DIR)) return []
+  return fs
+    .readdirSync(HISTORY_DIR)
+    .filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f))
+    .map(f => f.replace('.json', ''))
+    .sort()
+}
+
+export function normalizeSnapshot(raw: SkillSnapshot): NormalizedSnapshot {
+  const counts = new Map<string, number>()
+  let mentions = 0
+  for (const [name, count] of Object.entries(raw.skills)) {
+    const key = skillKey(name)
+    counts.set(key, (counts.get(key) ?? 0) + count)
+    mentions += count
   }
+  return { date: raw.date, mentions, counts }
 }
 
-// Returns the snapshot closest to N days ago (falls back to oldest available)
-export function getSnapshotFromNDaysAgo(days: number): SkillSnapshot | null {
-  const cutoff = new Date()
-  cutoff.setDate(cutoff.getDate() - days)
-  const cutoffStr = cutoff.toISOString().split('T')[0]
+function loadSnapshot(date: string): NormalizedSnapshot | null {
+  const cached = snapshotCache.get(date)
+  if (cached !== undefined) return cached
 
-  const dates = listSnapshotDates()
-  if (dates.length === 0) return null
-
-  // Most recent snapshot on or before the cutoff
-  const older = dates.filter(d => d <= cutoffStr)
-  const target = older.length > 0 ? older[older.length - 1] : dates[0]
-  return loadSnapshot(target)
+  let snapshot: NormalizedSnapshot | null = null
+  try {
+    const text = fs.readFileSync(path.join(HISTORY_DIR, `${date}.json`), 'utf-8')
+    snapshot = normalizeSnapshot(JSON.parse(text) as SkillSnapshot)
+  } catch (error) {
+    console.error(`[pipeline] snapshot ${date} could not be read`, error)
+  }
+  snapshotCache.set(date, snapshot)
+  return snapshot
 }
 
-export function getLatestSnapshot(): SkillSnapshot | null {
-  const dates = listSnapshotDates()
-  if (dates.length === 0) return null
-  return loadSnapshot(dates[dates.length - 1])
-}
-
-// Returns ordered time series for a single skill across all saved snapshots.
-export function getSkillTimeSeries(
-  skillName: string,
-): Array<{ date: string; count: number }> {
-  const dates = listSnapshotDates()
-  return dates.map(date => {
-    const snap = loadSnapshot(date)
-    return { date, count: snap?.skills[skillName] ?? 0 }
-  })
-}
-
-// Returns dates + top-N skills with their full time series, ordered by latest count desc.
-export function getTopSkillsWithTimeSeries(
-  limit = 6,
-): Array<{ skillName: string; series: Array<{ date: string; count: number }> }> {
-  const dates = listSnapshotDates()
-  if (dates.length === 0) return []
-
-  const latest = loadSnapshot(dates[dates.length - 1])
+// Snapshot dates in the 30 days up to the newest one. The window ends at the newest snapshot,
+// not today, so trends stay correct after data collection stops.
+export function windowDates(dates: string[], days = WINDOW_DAYS): string[] {
+  const latest = dates.at(-1)
   if (!latest) return []
-
-  const topNames = Object.entries(latest.skills)
-    .sort(([, a], [, b]) => b - a)
-    .slice(0, limit)
-    .map(([name]) => name)
-
-  return topNames.map(skillName => ({
-    skillName,
-    series: dates.map(date => ({
-      date,
-      count: loadSnapshot(date)?.skills[skillName] ?? 0,
-    })),
-  }))
+  const cutoff = new Date(`${latest}T00:00:00Z`)
+  cutoff.setUTCDate(cutoff.getUTCDate() - days)
+  const from = cutoff.toISOString().slice(0, 10)
+  return dates.filter(date => date >= from)
 }
 
-// Overrides trend/trendPercentage on skillDemands using real 30-day historical delta.
-// If no history is available, returns skills unchanged (aggregator's SEED_TREND_MAP stays in effect).
-export function enrichWithHistoricalTrends(skills: SkillDemand[], totalJobs: number): SkillDemand[] {
-  const old = getSnapshotFromNDaysAgo(30) ?? getSnapshotFromNDaysAgo(7)
-  if (!old) return skills
+function shareOf(snapshot: NormalizedSnapshot, key: string): number {
+  return snapshot.mentions > 0 ? ((snapshot.counts.get(key) ?? 0) / snapshot.mentions) * 100 : 0
+}
 
-  return skills.map(skill => {
-    const currentPct = totalJobs > 0 ? (skill.postingCount / totalJobs) * 100 : 0
-    const oldCount = old.skills[skill.skillName] ?? 0
-    const oldPct = old.totalJobs > 0 ? (oldCount / old.totalJobs) * 100 : 0
+// The dataset only ever grows, so raw counts rise for every skill. Comparing each skill's share
+// of all skill mentions shows which ones actually gained or lost ground.
+export function computeTrend(
+  key: string,
+  base: NormalizedSnapshot,
+  latest: NormalizedSnapshot,
+): { trend: Trend; trendPercentage?: number } {
+  const enough = (s: NormalizedSnapshot) => (s.counts.get(key) ?? 0) >= MIN_COUNT
+  if (base.date === latest.date || !enough(base) || !enough(latest)) return { trend: 'stable' }
 
-    if (oldPct === 0) return skill // New skill — keep existing trend signal
+  const change = Math.round((shareOf(latest, key) / shareOf(base, key) - 1) * 100)
+  const trend: Trend = change > STABLE_BAND ? 'rising' : change < -STABLE_BAND ? 'falling' : 'stable'
+  return { trend, trendPercentage: change }
+}
 
-    const pctChange = Math.round(((currentPct - oldPct) / oldPct) * 100)
-    const trend: 'rising' | 'stable' | 'falling' =
-      pctChange > 5 ? 'rising' : pctChange < -5 ? 'falling' : 'stable'
+export function withTrends(skills: SkillDemand[]): SkillDemand[] {
+  const dates = windowDates(listSnapshotDates())
+  if (dates.length < 2) return skills
+  const base = loadSnapshot(dates[0])
+  const latest = loadSnapshot(dates[dates.length - 1])
+  if (!base || !latest) return skills
+  return skills.map(skill => ({ ...skill, ...computeTrend(skillKey(skill.skillName), base, latest) }))
+}
 
-    return { ...skill, trend, trendPercentage: pctChange }
+export function getTrendSeries(skills: SkillDemand[]): SkillTrendSeries[] {
+  const snapshots = windowDates(listSnapshotDates())
+    .map(loadSnapshot)
+    .filter((s): s is NormalizedSnapshot => s !== null)
+  if (snapshots.length < 2) return []
+
+  const base = snapshots[0]
+  const latest = snapshots[snapshots.length - 1]
+  return skills.map(({ skillName }) => {
+    const key = skillKey(skillName)
+    return {
+      skillName,
+      ...computeTrend(key, base, latest),
+      series: snapshots.map(s => ({
+        date: s.date,
+        count: s.counts.get(key) ?? 0,
+        share: Math.round(shareOf(s, key) * 1000) / 1000,
+      })),
+    }
   })
 }

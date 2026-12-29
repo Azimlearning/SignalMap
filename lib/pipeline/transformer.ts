@@ -1,33 +1,39 @@
-import type { JobPosting, ExtractedSkill } from '@/lib/types'
-import rawTaxonomy from '@/lib/data/skills-taxonomy.json'
+import type { ExtractedSkill, JobPosting } from '@/lib/types'
+import { classifyIndustry, isInternship, isPlausibleMonthlySalary } from './normalize'
+import { buildSkillNames, skillKey } from './skills'
 
-const taxonomy = rawTaxonomy as Record<string, string>
+const MIN_CONFIDENCE = 0.7
 
-function normalizeSkillName(name: string): string {
-  const key = name.toLowerCase().trim()
-  return taxonomy[key] ?? name
+// Raw postings → clean postings: unique ids, one spelling per skill, low-confidence skills
+// dropped, and an industry derived from the title and skills.
+export function transformJobs(rawJobs: JobPosting[]): JobPosting[] {
+  const unique = Array.from(new Map(rawJobs.map(job => [job.id, job])).values())
+  const names = buildSkillNames(unique)
+  return unique.map(job => transformJob(job, names))
 }
 
-export function transformJob(job: JobPosting): JobPosting {
-  if (!job.extractedSkills || job.extractedSkills.length === 0) return job
-
-  const normalized = job.extractedSkills.map((skill): ExtractedSkill => ({
-    ...skill,
-    name: normalizeSkillName(skill.name),
-  }))
-
-  // Deduplicate by normalized name — keep the highest-confidence entry
-  const seen = new Map<string, ExtractedSkill>()
-  for (const skill of normalized) {
-    const existing = seen.get(skill.name)
+function transformJob(job: JobPosting, names: Map<string, string>): JobPosting {
+  const best = new Map<string, ExtractedSkill>()
+  for (const skill of job.extractedSkills ?? []) {
+    if (skill.confidence < MIN_CONFIDENCE) continue
+    const key = skillKey(skill.name)
+    const existing = best.get(key)
     if (!existing || skill.confidence > existing.confidence) {
-      seen.set(skill.name, skill)
+      best.set(key, { ...skill, name: names.get(key) ?? skill.name })
     }
   }
+  const extractedSkills = Array.from(best.values())
 
-  return { ...job, extractedSkills: Array.from(seen.values()) }
-}
+  // Wobb gives no industry, so the scraper guessed one. Seed and JSearch values are curated.
+  const industry = job.source === 'wobb'
+    ? classifyIndustry(job.title, extractedSkills.map(s => s.name))
+    : job.industry
 
-export function transformJobs(jobs: JobPosting[]): JobPosting[] {
-  return jobs.map(transformJob)
+  const salary = isPlausibleMonthlySalary(job.salaryMin, job.salaryMax)
+    ? {}
+    : { salaryMin: undefined, salaryMax: undefined }
+
+  const seniority = isInternship(job.title) ? 'junior' : job.seniority
+
+  return { ...job, ...salary, industry, seniority, extractedSkills }
 }

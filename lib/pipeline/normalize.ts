@@ -1,17 +1,16 @@
-import type { Industry, City } from '@/lib/types'
+import type { City, Industry, Seniority } from '@/lib/types'
 
-// Shared normalization helpers for all job sources (scrapers + API fetchers).
-// Scripts import these via relative path since tsconfig @/ aliases aren't
-// guaranteed to resolve in standalone tsx contexts.
+// Classification helpers shared by the app and every script in scripts/.
 
+// Order matters: the first match wins, so specific fields come before broad ones.
 const INDUSTRY_PATTERNS: Array<[RegExp, Industry]> = [
-  [/\b(tech|software|it\b|digital|cloud|data|cyber|developer|programming|ai|machine.learning)\b/i, 'technology'],
-  [/\b(financ|bank|account|audit|invest|insurance|trading|economic|fintech)\b/i, 'finance'],
-  [/\b(health|hospital|medical|pharma|clinic|nurse|doctor|patient|healthcare)\b/i, 'healthcare'],
-  [/\b(civil|mechanical|electrical|chemical|oil|gas|structural|process|petrochemical)\b/i, 'engineering'],
-  [/\b(teach|school|university|education|tutor|academic|lectur|training)\b/i, 'education'],
-  [/\b(retail|shop|store|ecomm|fmcg|consumer)\b/i, 'retail'],
-  [/\b(manufactur|factory|production|assembly|quality|plant)\b/i, 'manufacturing'],
+  [/\b(health\w*|hospital|medical|pharma\w*|clinic\w*|nurs(e|es|ing)|doctor|patient|dental|dentist|physiotherap\w*)\b/i, 'healthcare'],
+  [/\b(teach\w*|school|education\w*|tutor\w*|academic|lectur\w*|curriculum|kindergarten)\b/i, 'education'],
+  [/\b(software|cloud|cyber\w*|developer|programmer|programming|devops|front.?end|back.?end|full.?stack|machine learning|artificial intelligence|ai|data (engineer\w*|scien\w*|analy\w*|architect\w*|warehous\w*)|information technology|it (support|executive|manager|admin\w*|intern\w*|engineer\w*|specialist|officer|project\w*|infrastructure|security)|python|javascript|typescript|java|sql|php|react(\.js)?|node\.js|aws|azure|docker|kubernetes|linux|network (engineer\w*|admin\w*|security)|ui\/ux|web develop\w*|mobile app\w*|quality assurance testing|software testing)\b/i, 'technology'],
+  [/\b(financ\w*|bank(s|er|ers|ing)?|accountant\w*|accounting|accounts|accountancy|audit\w*|invest(or|ment|ments|ing)|insurance|trading|economic\w*|fintech|treasury|tax|taxation|payroll|bookkeeping)\b/i, 'finance'],
+  [/\b(civil|mechanical|mechatronics|electrical|electronic|chemical|oil|gas|structural|petrochemical|engineer\w*|quantity survey\w*|autocad|construction)\b/i, 'engineering'],
+  [/\b(retail\w*|shop|store|e-?commerce|fmcg|merchandis\w*|cashier\w*|barista\w*)\b/i, 'retail'],
+  [/\b(manufactur\w*|factory|production (operator|planner|planning|supervisor|manager|engineer|executive)|assembly|quality (control|assurance|inspect\w*)|qa\/?qc|plant|machinist)\b/i, 'manufacturing'],
 ]
 
 export function mapIndustry(text: string): Industry {
@@ -21,12 +20,28 @@ export function mapIndustry(text: string): Industry {
   return 'other'
 }
 
+// The job title decides when it names a field. Otherwise the listed skills vote, and one
+// stray skill is not enough: "Digital Marketing" roles that mention SQL once stay in "other".
+export function classifyIndustry(title: string, skills: string[] = []): Industry {
+  const fromTitle = mapIndustry(title)
+  if (fromTitle !== 'other') return fromTitle
+
+  const votes = new Map<Industry, number>()
+  for (const skill of skills) {
+    const industry = mapIndustry(skill)
+    if (industry !== 'other') votes.set(industry, (votes.get(industry) ?? 0) + 1)
+  }
+  const [winner] = Array.from(votes).sort((a, b) => b[1] - a[1])
+  if (!winner) return 'other'
+  return winner[1] >= 2 && winner[1] / skills.length >= 0.4 ? winner[0] : 'other'
+}
+
 const CITY_PATTERNS: Array<[RegExp, City]> = [
-  [/kuala.lumpur|kl\b|klcc|mont.kiara|bangsar|petaling.jaya|pj\b|wilayah.persekutuan/i, 'kuala-lumpur'],
+  [/kuala.lumpur|\bkl\b|klcc|mont.kiara|bangsar|chow.kit|petaling.jaya|\bpj\b|wilayah/i, 'kuala-lumpur'],
   [/selangor|shah.alam|subang|puchong|klang|ampang|sepang|cyberjaya|putrajaya/i, 'selangor'],
   [/penang|pulau.pinang|george.?town|bayan.lepas|butterworth|kulim/i, 'penang'],
-  [/johor|jb\b|iskandar|skudai|senai|tampoi/i, 'johor'],
-  [/remote|work.from.home|\bwfh\b|hybrid/i, 'remote'],
+  [/johor|\bjb\b|iskandar|skudai|senai|tampoi/i, 'johor'],
+  [/remote|work.from.home|\bwfh\b|hybrid|anywhere/i, 'remote'],
 ]
 
 export function mapCity(location: string): City {
@@ -36,27 +51,53 @@ export function mapCity(location: string): City {
   return 'other'
 }
 
-export function inferSeniority(title: string): 'junior' | 'mid' | 'senior' | 'lead' {
+export function isInternship(title: string): boolean {
+  return /\bintern(s|ship|ships)?\b/i.test(title)
+}
+
+export function inferSeniority(title: string): Seniority {
+  // First, because "Internship, Manager's Office" is not a manager role
+  if (isInternship(title)) return 'junior'
   const t = title.toLowerCase()
   if (/\b(senior|sr\.?\s|lead\b|principal|head.of|chief|director)\b/.test(t)) return 'senior'
   if (/\b(manager|vp\b|vice.president|associate.director)\b/.test(t)) return 'lead'
-  if (/\b(junior|jr\.?\s|entry.level|graduate|fresh|intern)\b/.test(t)) return 'junior'
+  if (/\b(junior|jr\.?\s|entry.level|graduate|fresh)\b/.test(t)) return 'junior'
   return 'mid'
 }
 
-export function parseSalaryNums(min: unknown, max: unknown): { min?: number; max?: number } {
-  const toNum = (v: unknown): number => {
-    if (typeof v === 'number') return v
-    if (typeof v === 'string') {
-      const n = parseFloat(v.replace(/[^0-9.]/g, ''))
-      return isNaN(n) ? NaN : n
-    }
-    return NaN
+// "RM 3,000 - RM 4,500" or "3k-4.5k" → monthly numbers
+export function parseSalaryRange(raw: string): { min?: number; max?: number } {
+  const nums = Array.from(raw.replace(/,/g, '').matchAll(/(\d+(?:\.\d+)?)\s*(k\b)?/gi), m =>
+    Math.round(parseFloat(m[1]) * (m[2] ? 1000 : 1)),
+  ).filter(n => n >= 100 && n < 1_000_000)
+  if (nums.length === 0) return {}
+  return { min: nums[0], max: nums[1] ?? nums[0] }
+}
+
+// Listings sometimes carry yearly pay, daily pay or a typo. Those would skew every average.
+export function isPlausibleMonthlySalary(min?: number, max?: number): boolean {
+  const low = min ?? max
+  const high = max ?? min
+  return low != null && high != null && low >= 300 && high <= 40_000 && high <= low * 5
+}
+
+// Groups near-identical titles: drops brackets, locations and shouting.
+export function cleanTitle(raw: string): string {
+  const parts = raw
+    .replace(/\(.*?\)|\[.*?\]|（.*?）/g, ' ')
+    .split(/\s[|–—-]\s|\s*\|\s*|\s\/\s/)
+  // Skip numeric prefixes such as "05 - Associate Engineer"
+  let title = (parts.find(part => /[a-z]{2}/i.test(part)) ?? raw)
+    .replace(/\s+/g, ' ')
+    .replace(/[\s,:;/-]+$/, '')
+    .trim()
+
+  // Wobb prefixes every internship with "Internship"
+  const internship = title.match(/^internship\s+(?:for\s+|in\s+|as\s+)?(.+)$/i)
+  if (internship) title = /\bintern(ship)?\b/i.test(internship[1]) ? internship[1] : `${internship[1]} Intern`
+
+  if (title.length > 4 && title === title.toUpperCase()) {
+    title = title.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase())
   }
-  const lo = toNum(min)
-  const hi = toNum(max)
-  return {
-    min: isNaN(lo) ? undefined : Math.round(lo),
-    max: isNaN(hi) ? undefined : Math.round(hi),
-  }
+  return title || raw.trim()
 }
