@@ -10,6 +10,7 @@ A standard polish pass on a closed project: fix what did not work, make the exis
 - **AI runs on free models.** Six free OpenRouter models take turns and cover for each other, so no credits are needed.
 - **The data is up to date.** 1,531 postings were added on 29 December 2026, for 11,354 in total.
 - **New visitors get a tour.** It opens on the first visit and can be replayed at any time.
+- **There is a [72-second video](https://youtu.be/aouvRyBRgqE)** that explains the app with one worked example.
 - **Job links work.** Graduan ignored the search term in our links, so every link opened the same full list.
 
 | Check | Before | After |
