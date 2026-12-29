@@ -1,127 +1,213 @@
-# SignalMap — Malaysia Talent Demand Intelligence
+<div align="center">
 
-> **Talentbank Tech Hackathon 2026 · Team Dang Wangi**
-> Live demo: **[signal-map-silk.vercel.app](https://signal-map-silk.vercel.app)**
+# SignalMap
 
-SignalMap is an AI-powered talent intelligence platform that tells Malaysian graduates and employers what skills the job market actually demands, using 9,823 real job postings collected between June and October 2026.
+**Signal, not noise.**<br>
+See which skills Malaysian employers ask for, what they pay, and how your own skills compare, worked out from 11,354 real job postings.
+
+<p>
+  <a href="https://signal-map-silk.vercel.app"><img src="https://img.shields.io/badge/Live_demo-signal--map--silk.vercel.app-3730a3?style=for-the-badge&logo=vercel&logoColor=white" alt="Live demo: signal-map-silk.vercel.app"></a>
+  <img src="https://img.shields.io/badge/Talentbank-Tech_Hackathon_2026-0f766e?style=for-the-badge" alt="Talentbank Tech Hackathon 2026">
+  <img src="https://img.shields.io/badge/Tests-32_passing-2ea44f?style=for-the-badge" alt="Tests: 32 passing">
+</p>
+
+<sub>built with</sub>
+
+<p>
+  <img src="https://img.shields.io/badge/Next.js_16-000000?style=flat&logo=nextdotjs&logoColor=white" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/React_19-20232a?style=flat&logo=react&logoColor=61dafb" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-3178c6?style=flat&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Tailwind_CSS_4-06b6d4?style=flat&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
+  <img src="https://img.shields.io/badge/shadcn%2Fui-000000?style=flat&logo=shadcnui&logoColor=white" alt="shadcn/ui">
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/OpenRouter_free_models-6467f2?style=flat&logo=openrouter&logoColor=white" alt="OpenRouter free models">
+  <img src="https://img.shields.io/badge/NVIDIA_Nemotron-76b900?style=flat&logo=nvidia&logoColor=white" alt="NVIDIA Nemotron">
+  <img src="https://img.shields.io/badge/Google_Gemma_4-4285f4?style=flat&logo=google&logoColor=white" alt="Google Gemma 4">
+  <img src="https://img.shields.io/badge/GitHub_Actions-2088ff?style=flat&logo=githubactions&logoColor=white" alt="GitHub Actions">
+  <img src="https://img.shields.io/badge/Vercel-000000?style=flat&logo=vercel&logoColor=white" alt="Vercel">
+</p>
+
+<sub>Talentbank Tech Hackathon 2026 · Team Dang Wangi, Universiti Teknologi PETRONAS</sub>
+
+</div>
 
 ---
+
+Graduates choose what to learn from advice and guesswork, while the answer sits in thousands of job postings nobody has time to read. SignalMap reads them and shows the skills, salaries and career steps behind them. One rule holds throughout: every number comes from the postings. AI only writes the words around them.
+
+**Try it: [signal-map-silk.vercel.app](https://signal-map-silk.vercel.app)**. It is the real app, not a recording. There is nothing to sign up for, and a short tour shows you around.
+
+<p align="center">
+  <img src="docs/readme/dashboard.jpg" width="820" alt="SignalMap dashboard: the top 20 skills by number of job postings, with filters for industry, city and seniority">
+</p>
+
+## Run it locally
+
+You need Node.js 20.9 or newer. The app runs without any keys; you only lose the AI-written summary.
+
+```bash
+git clone https://github.com/Azimlearning/SignalMap && cd SignalMap
+npm install
+cp .env.example .env.local   # optional keys, explained in the file
+npm run dev
+```
+
+Open <http://localhost:3000>.
+
+| Key | What it is for |
+|---|---|
+| `OPENROUTER_API_KEY` | The AI summary, and reading skills from new postings. Free models only, so no credits are needed. |
+| `JSEARCH_API_KEY` | Collecting new postings from JSearch. |
+| `NEXT_PUBLIC_APP_URL` | The address the app runs at. |
 
 ## What it does
 
-| Module | Description | Status |
-|---|---|---|
-| **Talent Market Intelligence** | Skill demand chart, industry heatmap, salary bands, 30-day trends | ✅ Live |
-| **Career Path Navigator** | Industry-by-industry progression ladders (Junior → Lead) | ✅ Live |
-| **Skill Gap Analysis** | Compare your skills with the 40 postings most like your profile | ✅ Live |
-| **Learning Path Recommender** | Missing skills ranked by how often those postings ask for them, with a rough learning time | ✅ Live |
-| **Employer Intelligence** | Filter demand by industry, city, seniority | ✅ Live |
-
----
-
-## Example use cases
-
-### 1. "What skills are in demand in Malaysia?"
-Go to [/dashboard](https://signal-map-silk.vercel.app/dashboard). The Skills demand chart ranks the top 20 skills by number of postings, and bar colour shows whether each is rising, stable or falling. Trending skills lists the biggest 30-day gains.
-
-### 2. "I'm a fresh grad. What's my market fit?"
-Select **Analyse my fit** and enter your skills (for example Python, SQL, Excel, Power BI). You get:
-- A fit score from 0 to 100, measured against the 40 postings closest to your profile
-- Which of your skills those postings ask for
-- What to learn next, with how many of those postings list it
-- The closest roles, with salary ranges from real postings
-- A link to search each role on Graduan by Talentbank
-
-Every number comes from the posting data. When an OpenRouter key with credits is available, AI writes the summary and learning tips; without one, the analyser still gives the full result.
-
-### 3. "What does a tech career ladder look like in Malaysia?"
-Go to [/career-path](https://signal-map-silk.vercel.app/career-path) and select **Technology**. Each level from junior to lead shows typical titles, top skills and average monthly pay, plus how many postings it is based on.
-
-### 4. "I'm hiring in finance. What does the market ask for?"
-On the dashboard, set **Industry** to Finance. The chart and salaries update, and the link in the address bar can be shared with the filter included.
-
----
-
-## Data pipeline
-
-```
-JSearch API (RapidAPI)          ─┐
-Wobb.my (Hiredly) scraper       ─┼─► scraped-jobs.json
-JobStreet scraper               ─┘
-         +
-Seed jobs (50 curated)          ─── seed-jobs.json
-         │
-         ▼
-AI skill extraction for postings without skills (GPT-4o-mini via OpenRouter)
-         │
-         ▼
-lib/data/history/YYYY-MM-DD.json  ← trend snapshots
-         │
-         ▼
-lib/pipeline  ← remove duplicates, merge skill spellings, classify industry, compute trends
-         │
-         ├─► pages, rendered at build time
-         └─► /api/data/*  /api/analyze
-```
-
-**Current dataset:** 9,823 postings · 4,580 skills · 114 daily snapshots (15 June to 6 October 2026). 6,112 of the postings list skills. The daily refresh is switched off; it can be started by hand from GitHub Actions.
-
-**Sources:**
-- [Wobb.my](https://wobb.my): 9,675 postings from Malaysian startups and SMEs, skills included
-- [JSearch via RapidAPI](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch): 98 postings from a LinkedIn, Indeed and Glassdoor aggregator
-- 50 curated seed postings
-- JobStreet: a scraper is included, but the site blocks it (HTTP 403), so it adds no postings
-
----
-
-## Running locally
-
-```bash
-git clone https://github.com/Azimlearning/SignalMap
-cd SignalMap
-npm install
-```
-
-Create `.env.local`:
-```
-OPENROUTER_API_KEY=<your key from openrouter.ai>
-JSEARCH_API_KEY=<your key from rapidapi.com/jsearch>
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-```
-
-The app runs without any keys. They are only needed for the AI summary and for collecting new data.
-
-```bash
-npm run dev          # start dev server at localhost:3000
-npm test             # unit, API and real-dataset checks
-npm run typecheck    # TypeScript
-npm run lint         # ESLint
-npm run fetch        # fetch live jobs from JSearch API
-npm run scrape       # scrape Wobb.my + JobStreet
-npm run extract      # AI skill extraction on new jobs
-npm run snapshot     # save today's trend snapshot
-npm run pipeline     # fetch, scrape, extract and snapshot in sequence
-```
-
----
-
-## Stack
-
-| Layer | Technology |
+| | |
 |---|---|
-| Framework | Next.js 16.2 · App Router · TypeScript strict |
-| Styling | Tailwind CSS v4 (CSS custom properties) |
-| UI | shadcn/ui v4 (`@base-ui/react`) |
-| Charts | Recharts ^3.8 |
-| State | Zustand ^5 |
-| AI | OpenRouter → GPT-4o-mini (extraction) + GPT-4o (analysis) |
-| Data | JSearch API + Wobb.my scraper + seed dataset |
-| Deploy | Vercel (auto-deploy on push to `main`) |
-| CI/CD | GitHub Actions, data pipeline started by hand |
+| **Skills demand** | The 20 skills most postings ask for, coloured by whether demand is rising, stable or falling. Filter by industry, city and seniority, and share the filtered link. |
+| **Trends and pay** | The skills gaining the most ground, and the average monthly salary range for each top skill. |
+| **Skills by industry** | A heatmap of the top skills across 11 named industries and "other". |
+| **Personal fit analyser** | Enter your skills and get a score out of 100 against the 40 postings closest to your profile, what to learn next, and matching roles with pay. Each role links to a job search on Graduan by Talentbank. |
+| **Career paths** | For each industry, typical titles, skills and pay from junior to lead, with the number of postings behind each level. |
+| **Guided tour** | A five-chapter tour of the main features. Replay it any time from the Tour button. |
 
----
+## Architecture
 
-## Team
+<p align="center">
+  <img src="docs/readme/architecture.png" width="820" alt="Architecture: scripts collect postings into JSON files, the pipeline cleans them, and pages and API routes read the result. The fit analyser also asks free OpenRouter models for a summary.">
+</p>
 
-**Team Dang Wangi** · Talentbank Tech Hackathon 2026  
-Contact: fakhrulazim.am@gmail.com
+<details>
+<summary>Diagram source (Mermaid)</summary>
+
+```text
+flowchart TB
+    subgraph collect["scripts/ · run by hand"]
+        extract["extract<br/>read missing skills"]
+        fetch["fetch and scrape<br/>JSearch, Wobb.my"]
+        snap["snapshot<br/>daily skill counts"]
+    end
+    data[("lib/data<br/>postings and snapshots, JSON")]
+    subgraph app["Next.js on Vercel"]
+        pipe["lib/pipeline<br/>clean, classify, find trends"]
+        fit["lib/analyzer<br/>fit score and gaps"]
+        api["app/api<br/>filters and analysis"]
+        pages["Pages<br/>built ahead of time"]
+    end
+    ai["OpenRouter free models<br/>Nemotron, Particle, Gemma"]
+    extract <--> data
+    fetch --> data
+    snap <--> data
+    extract <--> ai
+    data --> pipe
+    pipe --> pages
+    pipe --> fit
+    pipe --> api
+    fit --> api
+    api <-- "summary only" --> ai
+```
+
+</details>
+
+**AI is optional by design.** The score, gaps, roles and salaries are calculated first and shown at once, then the AI summary replaces the standard one if it arrives.
+
+**Free models take turns.** Six models share the work. If one is busy or gives an unusable answer, the next is tried and the first rests for a minute. The list is in [`lib/claude/client.ts`](lib/claude/client.ts).
+
+## The data
+
+Collected from 15 June to 29 December 2026.
+
+| | |
+|---|---|
+| Postings | 11,354 after removing repeats |
+| Sources | [Wobb.my](https://wobb.my) 11,136 · [JSearch](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch) 168 · curated by the team 50 |
+| Postings with skills | 7,203, of which AI read the skills in 1,039 |
+| Different skills | 4,638 after merging spellings |
+| Saved snapshots for trends | 115 |
+
+## Honest limits
+
+- **One source dominates.** About 98% of postings come from Wobb.my, so the picture leans towards the employers who advertise there.
+- **Not every posting lists skills.** 4,151 have none yet and are left out of the skill counts.
+- **Some postings have no clear industry.** 2,234 are grouped as "other".
+- **The data is a snapshot.** Collection is started by hand, and nothing was collected between 6 October and 29 December 2026.
+- **The fit score is a guide.** It measures overlap with similar postings and has not been tested against real hiring results. Learning times are rough estimates.
+- **Free AI has a daily limit.** An OpenRouter account without credits gets 50 free-model requests a day. After that, the analyser shows its standard summary.
+- **Skills you enter are sent to a free AI model** to write the summary. Leave out personal details.
+- **JobStreet is not included.** It refuses automated visits, and we did not try to get around that.
+
+## Tests
+
+| What | Command |
+|---|---|
+| Unit, API and real-dataset tests (32) | `npm test` |
+| Types | `npm run typecheck` |
+| Lint | `npm run lint` |
+| Production build | `npm run build` |
+
+## Updating the data
+
+| Command | What it does |
+|---|---|
+| `npm run fetch` | Gets new postings from JSearch |
+| `npm run scrape` | Gets new postings from Wobb.my |
+| `npm run extract` | Reads skills from postings that list none. It saves as it goes, so it can carry on the next day |
+| `npm run snapshot` | Saves today's skill counts for the trends |
+| `npm run pipeline` | Runs all four in order |
+
+The same steps can be started from the Actions tab on GitHub.
+
+## Deployment
+
+Vercel builds and publishes every push to `main`. Set `OPENROUTER_API_KEY` and `NEXT_PUBLIC_APP_URL` in the Vercel project settings, then redeploy.
+
+## Repository layout
+
+```text
+app/          pages and API routes
+components/   screens, charts, tour and shared interface parts
+lib/          data pipeline, fit analyser, AI client and the dataset
+scripts/      collect postings, read skills, save snapshots
+store/        dashboard filter state
+tests/        unit, API and dataset tests
+docs/         project documents and README pictures
+```
+
+## Documentation
+
+| Doc | What's in it |
+|---|---|
+| [`docs/CONTEXT.md`](docs/CONTEXT.md) | The current state of the project and the decisions behind it |
+| [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md) | What changed after the hackathon, with before and after pictures |
+| [`docs/PRD.md`](docs/PRD.md) | The original product requirements |
+| [`docs/CONCEPT_BRIEF.md`](docs/CONCEPT_BRIEF.md) | The hackathon concept brief |
+
+## Screens
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/home.jpg" alt="Home page with the headline See what Malaysia is hiring for"><br><sub><b>Home.</b> What the app does and how much data is behind it.</sub></td>
+    <td width="50%"><img src="docs/readme/analyser.jpg" alt="Fit analyser result with a score, skills held, what to learn next and closest roles"><br><sub><b>Fit analyser.</b> A score, the gaps and the closest roles.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/readme/heatmap.jpg" alt="Heatmap of the top skills across industries"><br><sub><b>Skills by industry.</b> Darker means more postings within that industry.</sub></td>
+    <td width="50%"><img src="docs/readme/career.jpg" alt="Career paths by industry, with titles, skills and pay at each level"><br><sub><b>Career paths.</b> Titles, skills and pay at each level.</sub></td>
+  </tr>
+</table>
+
+## Team Dang Wangi
+
+<table>
+  <tr>
+    <td align="center" width="25%"><a href="https://github.com/Azimlearning"><img src="docs/readme/azim.png" width="140" alt="Fakhrul Azim"></a><br><b>Fakhrul Azim</b><br><sub>Engineering and AI lead</sub></td>
+    <td align="center" width="25%"><a href="https://github.com/Aidirrr"><img src="docs/readme/khaidhir.png" width="140" alt="Muhammad Khaidhir bin Mohd Razin"></a><br><b>Muhammad Khaidhir bin Mohd Razin</b><br><sub>Backend developer</sub></td>
+    <td align="center" width="25%"><a href="https://github.com/aliasya"><img src="docs/readme/aliasya.png" width="140" alt="Alia Syahira"></a><br><b>Alia Syahira</b></td>
+    <td align="center" width="25%"><a href="https://github.com/farahjayy"><img src="docs/readme/farah.png" width="140" alt="Nur Farah Ahmad Nazri"></a><br><b>Nur Farah Ahmad Nazri</b></td>
+  </tr>
+</table>
+
+## Licence
+
+No open-source licence has been chosen yet, so all rights are reserved: © 2026 Team Dang Wangi.
