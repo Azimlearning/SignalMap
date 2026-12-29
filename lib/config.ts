@@ -1,7 +1,6 @@
-// Centralised env var access — never use process.env directly in feature code.
+// Centralised env var access. Never use process.env directly in feature code.
 
 export const config = {
   openrouterApiKey: process.env.OPENROUTER_API_KEY ?? '',
-  jsearchApiKey: process.env.JSEARCH_API_KEY ?? '',
-  appUrl: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+  appUrl: process.env.NEXT_PUBLIC_APP_URL || 'https://signal-map-silk.vercel.app',
 } as const
